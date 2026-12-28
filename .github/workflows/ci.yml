@@ -1,0 +1,27 @@
+name: Backend checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install declared dependencies
+        working-directory: backend
+        run: |
+          python -c "import tomllib; p=tomllib.load(open('pyproject.toml','rb')); print('\n'.join(p['project']['dependencies']+p['dependency-groups']['dev']))" > /tmp/requirements.txt
+          python -m pip install -r /tmp/requirements.txt
+      - name: Compile and run tests
+        working-directory: backend
+        run: |
+          python -m compileall -q app alembic
+          python -m unittest discover -s tests -v
+      - name: Compute example
+        working-directory: backend
+        run: python -m tests.demo_public > /tmp/audit.json
