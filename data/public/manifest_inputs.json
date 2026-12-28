@@ -1,0 +1,48 @@
+{
+  "dataset_id": "public-v1",
+  "as_of": "2026-12-28",
+  "currency": "RUB",
+  "completeness_assumed": true,
+  "files": [
+    {
+      "path": "inputs/contracts/C-001.pdf",
+      "sha256": "e04287fdd075a16581fa8185328909a826b1d655c8e1c63252447e20c89aae3d",
+      "bytes": 52694
+    },
+    {
+      "path": "inputs/contracts/C-002.pdf",
+      "sha256": "654806ff3b7636611a4c4576d382a5ea653e5670040696d939676b1ff1ba8a83",
+      "bytes": 52714
+    },
+    {
+      "path": "inputs/contracts/C-003.pdf",
+      "sha256": "6cd7578eb14459cd6a32c66e249a6130c065cf00a68282086374944a714d67cd",
+      "bytes": 52517
+    },
+    {
+      "path": "inputs/contracts/C-004.pdf",
+      "sha256": "52dd33674823e83f0fbde64885c51271ca7916570b142873edaaea48e8d23b84",
+      "bytes": 52697
+    },
+    {
+      "path": "inputs/invoices.csv",
+      "sha256": "44e952b30a9de7af8350a5c1b21ed0f9e6b6338170ff6b0aa0da5c434ae2981e",
+      "bytes": 790
+    },
+    {
+      "path": "inputs/invoices.xlsx",
+      "sha256": "7db845161ca531319dab3b7d9f41e8628bf9e7c870a8ed152aa762aa04616701",
+      "bytes": 4328
+    },
+    {
+      "path": "inputs/payments.csv",
+      "sha256": "8373d9aeebadb41575216b6e89c7351274a844f97ae9a38566424297f3631f6b",
+      "bytes": 730
+    },
+    {
+      "path": "inputs/payments.xlsx",
+      "sha256": "ffcaf826db1df4d602db073a4196c1a43f79bc0b5e476976b16cf9779a9dfcde",
+      "bytes": 4355
+    }
+  ]
+}

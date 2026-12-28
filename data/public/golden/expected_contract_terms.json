@@ -1,0 +1,78 @@
+[
+  {
+    "contract_id": "C-001",
+    "supplier_id": "S-001",
+    "identity_status": "VERIFIED",
+    "term_type": "CALENDAR_DAYS_AFTER_APPROVAL",
+    "term_status": "VERIFIED",
+    "calendar_days": 10,
+    "fixed_due_date": null,
+    "trigger": "APPROVAL",
+    "source": {
+      "evidence_id": "DOC:C-001:P2",
+      "file": "inputs/contracts/C-001.pdf",
+      "page": 2,
+      "clause": "4.2. Срок оплаты",
+      "quote": "Заказчик оплачивает подтверждённый счёт в течение 10 календарных дней с даты подтверждения основания оплаты.",
+      "sha256": "e04287fdd075a16581fa8185328909a826b1d655c8e1c63252447e20c89aae3d"
+    },
+    "note": "Эталон ручного подтверждения для тестов; не доверять автоматически при загрузке."
+  },
+  {
+    "contract_id": "C-002",
+    "supplier_id": "S-002",
+    "identity_status": "VERIFIED",
+    "term_type": "CALENDAR_DAYS_AFTER_APPROVAL",
+    "term_status": "VERIFIED",
+    "calendar_days": 10,
+    "fixed_due_date": null,
+    "trigger": "APPROVAL",
+    "source": {
+      "evidence_id": "DOC:C-002:P2",
+      "file": "inputs/contracts/C-002.pdf",
+      "page": 2,
+      "clause": "4.2. Срок оплаты",
+      "quote": "Срок оплаты каждого подтверждённого счёта составляет 10 календарных дней от даты подтверждения основания оплаты.",
+      "sha256": "654806ff3b7636611a4c4576d382a5ea653e5670040696d939676b1ff1ba8a83"
+    },
+    "note": "Эталон ручного подтверждения для тестов; не доверять автоматически при загрузке."
+  },
+  {
+    "contract_id": "C-003",
+    "supplier_id": "S-003",
+    "identity_status": "VERIFIED",
+    "term_type": "FIXED_DATE",
+    "term_status": "VERIFIED",
+    "calendar_days": null,
+    "fixed_due_date": "2027-01-10",
+    "trigger": null,
+    "source": {
+      "evidence_id": "DOC:C-003:P1",
+      "file": "inputs/contracts/C-003.pdf",
+      "page": 1,
+      "clause": "3.1. Срок оплаты",
+      "quote": "Все подтверждённые счета по настоящему договору подлежат оплате не позднее 10 января 2027 года.",
+      "sha256": "6cd7578eb14459cd6a32c66e249a6130c065cf00a68282086374944a714d67cd"
+    },
+    "note": "Эталон ручного подтверждения для тестов; не доверять автоматически при загрузке."
+  },
+  {
+    "contract_id": "C-004",
+    "supplier_id": "S-004",
+    "identity_status": "VERIFIED",
+    "term_type": "UNSUPPORTED",
+    "term_status": "NEEDS_REVIEW",
+    "calendar_days": null,
+    "fixed_due_date": null,
+    "trigger": null,
+    "source": {
+      "evidence_id": "DOC:C-004:P2",
+      "file": "inputs/contracts/C-004.pdf",
+      "page": 2,
+      "clause": "4.2. Срок оплаты",
+      "quote": "Оплата подтверждённого счёта производится в течение 5 банковских дней со дня подтверждения основания оплаты.",
+      "sha256": "52dd33674823e83f0fbde64885c51271ca7916570b142873edaaea48e8d23b84"
+    },
+    "note": "Эталон ручного подтверждения для тестов; не доверять автоматически при загрузке."
+  }
+]

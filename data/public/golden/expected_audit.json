@@ -1,0 +1,253 @@
+{
+  "dataset_id": "public-v1",
+  "as_of": "2026-12-28",
+  "currency": "RUB",
+  "completeness_assumed": true,
+  "summary": {
+    "total_registered_invoices": "735000.00",
+    "total_confirmed_invoices": "645000.00",
+    "total_linked_paid": "435000.00",
+    "total_settled_within_invoice": "400000.00",
+    "total_excess": "35000.00",
+    "total_outstanding": "245000.00",
+    "total_overdue": "120000.00",
+    "total_due_today": "40000.00",
+    "total_not_due": "60000.00",
+    "total_unknown_due": "25000.00",
+    "total_unallocated": "65000.00",
+    "total_in_scope_unique_bank_paid": "500000.00",
+    "total_payments_after_cutoff": "30000.00",
+    "total_unconfirmed_invoices": "90000.00",
+    "invoice_count_in_scope": 8,
+    "approved_count_in_scope": 7,
+    "payment_raw_rows": 11,
+    "payment_unique_count": 10,
+    "payment_count_in_scope": 9,
+    "linked_payment_count": 7,
+    "unmatched_payment_count": 2,
+    "ignored_duplicate_row_count": 1,
+    "finding_count": 7
+  },
+  "invoices": [
+    {
+      "invoice_id": "I-001",
+      "invoice_amount": "150000.00",
+      "paid_amount": "185000.00",
+      "due_on": "2026-12-11",
+      "outstanding_amount": "0.00",
+      "excess_amount": "35000.00",
+      "overdue_amount": "0.00",
+      "days_overdue": 0,
+      "payment_status": "EXCESS_PAYMENT",
+      "due_status": "NO_OUTSTANDING",
+      "linked_payment_ids": [
+        "P-001",
+        "P-002"
+      ],
+      "contract_id": "C-001",
+      "requires_review": false
+    },
+    {
+      "invoice_id": "I-002",
+      "invoice_amount": "200000.00",
+      "paid_amount": "80000.00",
+      "due_on": "2026-12-20",
+      "outstanding_amount": "120000.00",
+      "excess_amount": "0.00",
+      "overdue_amount": "120000.00",
+      "days_overdue": 8,
+      "payment_status": "PARTIALLY_PAID",
+      "due_status": "OVERDUE",
+      "linked_payment_ids": [
+        "P-003"
+      ],
+      "contract_id": "C-002",
+      "requires_review": false
+    },
+    {
+      "invoice_id": "I-003",
+      "invoice_amount": "60000.00",
+      "paid_amount": "0.00",
+      "due_on": "2027-01-10",
+      "outstanding_amount": "60000.00",
+      "excess_amount": "0.00",
+      "overdue_amount": "0.00",
+      "days_overdue": 0,
+      "payment_status": "UNPAID",
+      "due_status": "NOT_DUE",
+      "linked_payment_ids": [],
+      "contract_id": "C-003",
+      "requires_review": false
+    },
+    {
+      "invoice_id": "I-004",
+      "invoice_amount": "70000.00",
+      "paid_amount": "70000.00",
+      "due_on": "2026-12-20",
+      "outstanding_amount": "0.00",
+      "excess_amount": "0.00",
+      "overdue_amount": "0.00",
+      "days_overdue": 0,
+      "payment_status": "PAID",
+      "due_status": "NO_OUTSTANDING",
+      "linked_payment_ids": [
+        "P-004",
+        "P-005"
+      ],
+      "contract_id": "C-001",
+      "requires_review": false
+    },
+    {
+      "invoice_id": "I-005",
+      "invoice_amount": "100000.00",
+      "paid_amount": "100000.00",
+      "due_on": "2026-12-20",
+      "outstanding_amount": "0.00",
+      "excess_amount": "0.00",
+      "overdue_amount": "0.00",
+      "days_overdue": 0,
+      "payment_status": "PAID",
+      "due_status": "NO_OUTSTANDING",
+      "linked_payment_ids": [
+        "P-006",
+        "P-007"
+      ],
+      "contract_id": "C-002",
+      "requires_review": true
+    },
+    {
+      "invoice_id": "I-006",
+      "invoice_amount": "25000.00",
+      "paid_amount": "0.00",
+      "due_on": null,
+      "outstanding_amount": "25000.00",
+      "excess_amount": "0.00",
+      "overdue_amount": null,
+      "days_overdue": null,
+      "payment_status": "UNPAID",
+      "due_status": "UNKNOWN",
+      "linked_payment_ids": [],
+      "contract_id": "C-004",
+      "requires_review": true
+    },
+    {
+      "invoice_id": "I-007",
+      "invoice_amount": "90000.00",
+      "paid_amount": null,
+      "due_on": null,
+      "outstanding_amount": null,
+      "excess_amount": null,
+      "overdue_amount": null,
+      "days_overdue": null,
+      "payment_status": "EXCLUDED_UNCONFIRMED",
+      "due_status": null,
+      "linked_payment_ids": [],
+      "contract_id": "C-003",
+      "requires_review": true
+    },
+    {
+      "invoice_id": "I-008",
+      "invoice_amount": "40000.00",
+      "paid_amount": "0.00",
+      "due_on": "2026-12-28",
+      "outstanding_amount": "40000.00",
+      "excess_amount": "0.00",
+      "overdue_amount": "0.00",
+      "days_overdue": 0,
+      "payment_status": "UNPAID",
+      "due_status": "DUE_TODAY",
+      "linked_payment_ids": [],
+      "contract_id": "C-002",
+      "requires_review": false
+    }
+  ],
+  "findings": [
+    {
+      "type": "EXCESS_PAYMENT",
+      "subjects": [
+        "I-001"
+      ],
+      "amount": "35000.00",
+      "evidence_ids": [
+        "INV:I-001",
+        "PAY:P-001",
+        "PAY:P-002"
+      ],
+      "reason": "185000 минус 150000"
+    },
+    {
+      "type": "OVERDUE_BALANCE",
+      "subjects": [
+        "I-002"
+      ],
+      "amount": "120000.00",
+      "evidence_ids": [
+        "INV:I-002",
+        "PAY:P-003",
+        "DOC:C-002:P2"
+      ],
+      "reason": "Подтверждённый срок 20.12.2026, срез 28.12.2026"
+    },
+    {
+      "type": "SUSPECTED_DUPLICATE_PAYMENT",
+      "subjects": [
+        "P-006",
+        "P-007"
+      ],
+      "amount": null,
+      "evidence_ids": [
+        "INV:I-005",
+        "PAY:P-006",
+        "PAY:P-007"
+      ],
+      "reason": "Обе операции учтены один раз; не доказательство потери"
+    },
+    {
+      "type": "UNKNOWN_PAYMENT_TERMS",
+      "subjects": [
+        "I-006"
+      ],
+      "amount": null,
+      "evidence_ids": [
+        "INV:I-006",
+        "DOC:C-004:P2"
+      ],
+      "reason": "Банковские дни вне MVP"
+    },
+    {
+      "type": "UNCONFIRMED_OBLIGATION",
+      "subjects": [
+        "I-007"
+      ],
+      "amount": "90000.00",
+      "evidence_ids": [
+        "INV:I-007"
+      ],
+      "reason": "Не подтверждён"
+    },
+    {
+      "type": "UNMATCHED_PAYMENT",
+      "subjects": [
+        "P-008"
+      ],
+      "amount": "45000.00",
+      "evidence_ids": [
+        "PAY:P-008"
+      ],
+      "reason": "Нет ID счёта"
+    },
+    {
+      "type": "UNMATCHED_PAYMENT",
+      "subjects": [
+        "P-009"
+      ],
+      "amount": "20000.00",
+      "evidence_ids": [
+        "PAY:P-009",
+        "INV:I-007"
+      ],
+      "reason": "Счёт не подтверждён"
+    }
+  ],
+  "note": "Суммы строковые Decimal; null не заменять нулём. Эталон, не результат работы приложения."
+}
