@@ -12,6 +12,8 @@ from fastapi.responses import JSONResponse
 from app.config import Settings
 from app.api.revisions import BodyLimit, router
 from app.api.retrieval import router as retrieval_router
+from app.api.assistant import router as assistant_router
+from app.assistant.service import AssistantService
 from app.retrieval.service import RetrievalService
 from app.retrieval.store import MemoryVectorStore, PostgresVectorStore
 from app.application.revisions import ServiceError
@@ -47,7 +49,7 @@ async def probe_db(settings: Settings) -> None:
         await connection.close(timeout=2)
 
 
-def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, repository=None, embedding_provider=None, vector_store=None) -> FastAPI:
+def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, repository=None, embedding_provider=None, vector_store=None, assistant_planner=None) -> FastAPI:
     active_settings = settings or Settings.from_env()
 
     @asynccontextmanager
@@ -56,7 +58,7 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
 
     service = FastAPI(
         title="AI Business Analyst",
-        version="0.3.0",
+        version="0.4.0",
         description="Document import, scoped retrieval, manual confirmation and deterministic audit.",
         lifespan=lifespan,
     )
@@ -72,10 +74,12 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
         vector_store = PostgresVectorStore(service.state.repository) if isinstance(
             service.state.repository,PostgresRepository) else MemoryVectorStore()
     service.state.retrieval = RetrievalService(vector_store,embedding_provider)
+    service.state.assistant = AssistantService(service.state.repository,service.state.retrieval,active_settings.assistant_engine,assistant_planner)
     service.state.parse_slots = asyncio.Semaphore(2)
     service.add_middleware(BodyLimit)
     service.include_router(router)
     service.include_router(retrieval_router)
+    service.include_router(assistant_router)
 
     @service.exception_handler(ImportIssue)
     @service.exception_handler(ServiceError)
@@ -122,7 +126,11 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
     async def config():
         return {
             "version": service.version,
-            "stage": "retrieval",
+            "stage": "assistant_tools",
+            "assistant_available": True,
+            "assistant_mode": service.state.assistant.planner.mode,
+            "assistant_engine": service.state.assistant.workflow.engine,
+            "live_llm_available": False,
             "lexical_search_available": True,
             "embeddings_mode": service.state.retrieval.embedding_mode,
             "semantic_search_available": service.state.retrieval.provider is not None,

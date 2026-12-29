@@ -1,7 +1,7 @@
 # AI Business Analyst
 Read-only audit of B2B supplier contracts, invoices and outgoing payments.
 
-**Checkpoint 0.3.0 — stage 08:** verified upload, source evidence, financial report and free scoped lexical retrieval. Page chunks, provider contract, cosine search with an explicit synthetic fixture, pgvector migration/adapter implemented. Real PostgreSQL, live embeddings and LLM generation still pending; not a full live RAG assistant yet.
+**Checkpoint 0.4.0 — stage 09:** working report-bound read-only tools, structured fact selection, bounded workflow, deterministic Russian rendering, offline rules planner, and real HTTP assistant endpoint. Optional actual LangGraph adapter provided, execution pending dependency. Live LLM/embedding and PostgreSQL gates remain open. This is NOT a live language-model assistant yet.
 
 ## Quick start: real calculation without database or paid API
 Requires Python 3.12. No third-party packages needed for the domain example.
@@ -65,6 +65,31 @@ python -m unittest tests.test_retrieval -v
 ```
 The public development eval compares raw questions with a deliberately explicit term-query expansion. Not a holdout or LLM quality metric. The default app disables semantic indexing/search and proposal generation (503). A test-only provider can be injected for deterministic control-flow tests; vectors in this case are token hashes, not learned embeddings. The actual OpenAI HTTP adapter is implemented and verified only against MockTransport. Live provider activation is explicitly gated until owner authorization and persistent budget control. No environment variable can silently enable network calls. The new PostgreSQL schema (migration 0003) stores chunk vectors; real execution still requires the Docker/DB gate.
 
+## Report assistant (stage 09)
+After a revision is sealed and a report is generated, use the selected report ID in Swagger UI:
+- GET /api/v1/reports/{report_id}/tools — tool schemas.
+- POST /api/v1/reports/{report_id}/tools/reconcile_invoice with JSON {"invoice_id":"I-002"}.
+- POST /api/v1/reports/{report_id}/assistant/ask with JSON {"question":"Почему I-002 просрочен и какое условие подтверждает расчёт?"}. Optional Idempotency-Key header.
+- GET /api/v1/reports/{report_id}/assistant/runs/{run_id} — safe trace, no raw question, sources or rendered answer.
+
+Response includes report/revision IDs, as-of date, state, reason code, server-rendered answer, fact blocks, evidence IDs, trace and timings. Same-run fact IDs + templates only; planner cannot submit amounts, dates, arbitrary citations, report IDs or write actions. Direct tools use strict args and read-only facade. Last 100 runs/replay keys kept in local volatile memory, even in DB-required mode.
+
+Default planner_mode=offline_rules is limited pattern-based routing, NOT an LLM. Engine=reference executes plan/tool/validate nodes without LangGraph. Optional graph integration:
+```bash
+cd backend
+uv sync --extra graph --group dev
+ASSISTANT_ENGINE=langgraph uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+uv run python -m unittest tests.test_assistant.WorkflowTests.test_actual_langgraph_parity -v
+```
+If LangGraph is explicitly requested while missing, startup fails; no silent emulation. The genuine adapter is implemented against documented StateGraph API and has a CI parity job, but execution not verified here. Live planner injection is rejected until owner consent and durable budget control.
+
+```bash
+cd backend
+python -m tests.eval_assistant
+python -m unittest tests.test_assistant -v
+```
+Public development eval checks status and evidence coverage on 25 questions; not full semantic answer correctness or real LLM evaluation. Amounts tested separately in domain/tool tests.
+
 ## Docker Compose / PostgreSQL (configuration awaits execution)
 ```bash
 cp .env.example .env
@@ -90,6 +115,7 @@ domain = typed immutable data + reconciliation + lossless serialization
 - backend/app/main.py: FastAPI app factory, truthful liveness/readiness and config.
 - backend/alembic/: extension baseline + business schema (both await actual DB run).
 - backend/app/ingestion/: bounded parsers, immutable bytes and page/row source IDs.
+- backend/app/assistant/: typed tool facade, bounded workflow, optional graph runner, fact registry, rendering and local trace registry.
 - backend/app/retrieval/: deterministic chunks, scoped lexical search, provider interface, vector index adapters.
 - backend/app/application/: explicit review, revision optimistic version and report lifecycle.
 - backend/app/db/: memory adapter and transactional PostgreSQL adapter.
@@ -101,4 +127,4 @@ domain = typed immutable data + reconciliation + lossless serialization
 No LLM in finance, no float arithmetic for money, no auto-confirmation of unknown terms, no lost source lineage on deduplication. Absence of a payment link does not imply proof of debt. An assistant is read-only; provider access is postponed. This project handles only synthetic data until privacy, auth and hostile file processing are addressed.
 
 ## Verification and next work
-See [status](docs/status.md) for actual results and limitations. See [Stage 07](docs/status-stage07.md) for the upload-to-report checkpoint. See [Stage 08](docs/status-stage08.md) for retrieval checkpoint and its public eval. Next: real database integration, read-only tool facade and controlled agent generation. Do not claim the PostgreSQL gate passed until its integration tests run against a real service.
+See [status](docs/status.md) for actual results and limitations. See [Stage 07](docs/status-stage07.md) for the upload-to-report checkpoint. See [Stage 08](docs/status-stage08.md) for retrieval checkpoint and its public eval. See [Stage 09](docs/status-stage09.md) for assistant checkpoint. Next: live provider budget gate, real DB/framework integration, MCP and frontend. Do not claim the PostgreSQL gate passed until its integration tests run against a real service.

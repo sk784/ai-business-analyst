@@ -24,6 +24,12 @@ class PostgresTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(ready.status_code,200,ready.text)
             report=await exercise(c)
             assert_golden(self,report["result"])
+            # The same report-backed read-only facade must work over real persisted rows.
+            answer=await c.post("/api/v1/reports/"+report["id"]+"/assistant/ask",
+                json={"question":"Почему I-002 просрочен и какое условие подтверждает расчёт?"})
+            self.assertEqual(answer.status_code,200,answer.text)
+            self.assertEqual(answer.json()["answer_status"],"ANSWERED")
+            self.assertIn("120000.00",answer.json()["rendered_answer"])
             # Fresh adapter/connection, not an in-memory repository.
             self.assertEqual((await repo.get_report(UUID(report["id"]))).result,report["result"])
             d=await repo.create_dataset("rollback-"+str(uuid4()))

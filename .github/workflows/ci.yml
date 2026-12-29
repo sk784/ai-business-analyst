@@ -62,3 +62,20 @@ jobs:
         run: |
           alembic upgrade head
           python -m unittest tests.test_postgres_integration -v
+  langgraph-integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend and pinned graph dependency
+        working-directory: backend
+        run: |
+          python -c "import tomllib; p=tomllib.load(open('pyproject.toml','rb')); print('\n'.join(p['project']['dependencies']+p['dependency-groups']['dev']+p['project']['optional-dependencies']['graph']))" > /tmp/requirements.txt
+          python -m pip install -r /tmp/requirements.txt
+      - name: Execute real LangGraph parity
+        working-directory: backend
+        run: |
+          python -c "import langgraph.graph; print('LangGraph installed')"
+          python -m unittest tests.test_assistant.WorkflowTests.test_actual_langgraph_parity -v

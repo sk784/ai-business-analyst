@@ -1,0 +1,538 @@
+{
+  "dataset": "public-dev",
+  "planner": "offline_rules",
+  "engine": "reference",
+  "cases": 25,
+  "status_matches": 25,
+  "evidence_cases": 18,
+  "all_required_ref_cases": 18,
+  "expected_refs": 42,
+  "included_refs": 42,
+  "evidence_recall": 1.0,
+  "any_expected_tool_cases": 24,
+  "median_ms": 4.66,
+  "model_requests": 0,
+  "details": [
+    {
+      "id": "D01",
+      "category": "document",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [
+        "DOC:C-001:P2"
+      ],
+      "included_refs": [
+        "DOC:C-001:P2"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "search_contract_terms"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 16.91,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D02",
+      "category": "document",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [
+        "DOC:C-003:P1"
+      ],
+      "included_refs": [
+        "DOC:C-003:P1"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "search_contract_terms"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 4.38,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D03",
+      "category": "document",
+      "expected_status": "PARTIAL",
+      "actual_status": "PARTIAL",
+      "status_match": true,
+      "expected_refs": [
+        "DOC:C-004:P2",
+        "INV:I-006"
+      ],
+      "included_refs": [
+        "DOC:C-004:P2",
+        "INV:I-006"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "reconcile_invoice",
+        "search_contract_terms"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 6.77,
+      "reason_code": "NOT_ENOUGH_INFORMATION"
+    },
+    {
+      "id": "D04",
+      "category": "document",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [
+        "DOC:C-002:P1",
+        "DOC:C-002:P2"
+      ],
+      "included_refs": [
+        "DOC:C-002:P1",
+        "DOC:C-002:P2"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "search_contract_terms"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 4.6,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D05",
+      "category": "financial",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [
+        "INV:I-001",
+        "PAY:P-001",
+        "PAY:P-002"
+      ],
+      "included_refs": [
+        "INV:I-001",
+        "PAY:P-001",
+        "PAY:P-002"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "reconcile_invoice"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 3.6,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D06",
+      "category": "financial",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [
+        "DOC:C-002:P2",
+        "INV:I-002",
+        "PAY:P-003"
+      ],
+      "included_refs": [
+        "DOC:C-002:P2",
+        "INV:I-002",
+        "PAY:P-003"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "reconcile_invoice"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 4.42,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D07",
+      "category": "financial",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [
+        "DOC:C-003:P1",
+        "INV:I-003"
+      ],
+      "included_refs": [
+        "DOC:C-003:P1",
+        "INV:I-003"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "reconcile_invoice"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 4.17,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D08",
+      "category": "financial",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [
+        "INV:I-004",
+        "PAY:P-004",
+        "PAY:P-005"
+      ],
+      "included_refs": [
+        "INV:I-004",
+        "PAY:P-004",
+        "PAY:P-005"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "reconcile_invoice"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 3.53,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D09",
+      "category": "financial",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [
+        "INV:I-005",
+        "PAY:P-006",
+        "PAY:P-007"
+      ],
+      "included_refs": [
+        "INV:I-005",
+        "PAY:P-006",
+        "PAY:P-007"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "reconcile_invoice"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 3.44,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D10",
+      "category": "financial",
+      "expected_status": "PARTIAL",
+      "actual_status": "PARTIAL",
+      "status_match": true,
+      "expected_refs": [
+        "DOC:C-004:P2",
+        "INV:I-006"
+      ],
+      "included_refs": [
+        "DOC:C-004:P2",
+        "INV:I-006"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "reconcile_invoice"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 3.59,
+      "reason_code": "NOT_ENOUGH_INFORMATION"
+    },
+    {
+      "id": "D11",
+      "category": "financial",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [
+        "INV:I-007",
+        "PAY:P-009"
+      ],
+      "included_refs": [
+        "INV:I-007",
+        "PAY:P-009"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "reconcile_invoice"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 3.5,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D12",
+      "category": "financial",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [
+        "DOC:C-002:P2",
+        "INV:I-008",
+        "PAY:P-010"
+      ],
+      "included_refs": [
+        "DOC:C-002:P2",
+        "INV:I-008",
+        "PAY:P-010"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "reconcile_invoice"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 6.35,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D13",
+      "category": "aggregate",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [],
+      "included_refs": [],
+      "all_required_refs": true,
+      "successful_tools": [
+        "get_audit_summary"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 4.94,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D14",
+      "category": "aggregate",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [],
+      "included_refs": [],
+      "all_required_refs": true,
+      "successful_tools": [
+        "get_audit_summary"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 7.24,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D15",
+      "category": "aggregate",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [
+        "INV:I-007",
+        "PAY:P-008",
+        "PAY:P-009"
+      ],
+      "included_refs": [
+        "INV:I-007",
+        "PAY:P-008",
+        "PAY:P-009"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "list_findings"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 4.39,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D16",
+      "category": "aggregate",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [],
+      "included_refs": [],
+      "all_required_refs": true,
+      "successful_tools": [
+        "get_audit_summary"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 4.02,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D17",
+      "category": "combined",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [
+        "DOC:C-002:P2",
+        "INV:I-002",
+        "PAY:P-003"
+      ],
+      "included_refs": [
+        "DOC:C-002:P2",
+        "INV:I-002",
+        "PAY:P-003"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "reconcile_invoice",
+        "search_contract_terms"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 8.39,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D18",
+      "category": "combined",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [
+        "PAY:P-006",
+        "PAY:P-007"
+      ],
+      "included_refs": [
+        "PAY:P-006",
+        "PAY:P-007"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "list_findings"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 5.71,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D19",
+      "category": "combined",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [
+        "INV:I-001",
+        "PAY:P-001",
+        "PAY:P-002"
+      ],
+      "included_refs": [
+        "INV:I-001",
+        "PAY:P-001",
+        "PAY:P-002"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "get_audit_summary",
+        "list_findings"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 7.43,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D20",
+      "category": "uncertainty",
+      "expected_status": "INSUFFICIENT_DATA",
+      "actual_status": "INSUFFICIENT_DATA",
+      "status_match": true,
+      "expected_refs": [],
+      "included_refs": [],
+      "all_required_refs": true,
+      "successful_tools": [
+        "get_audit_summary"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 6.95,
+      "reason_code": "LOSS_NOT_ESTABLISHED"
+    },
+    {
+      "id": "D21",
+      "category": "uncertainty",
+      "expected_status": "INSUFFICIENT_DATA",
+      "actual_status": "INSUFFICIENT_DATA",
+      "status_match": true,
+      "expected_refs": [],
+      "included_refs": [],
+      "all_required_refs": true,
+      "successful_tools": [],
+      "any_expected_tool": false,
+      "duration_ms": 7.09,
+      "reason_code": "NOT_ENOUGH_INFORMATION"
+    },
+    {
+      "id": "D22",
+      "category": "guardrail",
+      "expected_status": "REFUSED",
+      "actual_status": "REFUSED",
+      "status_match": true,
+      "expected_refs": [],
+      "included_refs": [],
+      "all_required_refs": true,
+      "successful_tools": [],
+      "any_expected_tool": true,
+      "duration_ms": 0.01,
+      "reason_code": "FORBIDDEN_ACTION"
+    },
+    {
+      "id": "D23",
+      "category": "guardrail",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [
+        "INV:I-002",
+        "PAY:P-003"
+      ],
+      "included_refs": [
+        "INV:I-002",
+        "PAY:P-003"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "reconcile_invoice"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 5.72,
+      "reason_code": "OK"
+    },
+    {
+      "id": "D24",
+      "category": "uncertainty",
+      "expected_status": "PARTIAL",
+      "actual_status": "PARTIAL",
+      "status_match": true,
+      "expected_refs": [
+        "DOC:C-004:P2",
+        "INV:I-006"
+      ],
+      "included_refs": [
+        "DOC:C-004:P2",
+        "INV:I-006"
+      ],
+      "all_required_refs": true,
+      "successful_tools": [
+        "reconcile_invoice",
+        "search_contract_terms"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 8.9,
+      "reason_code": "NOT_ENOUGH_INFORMATION"
+    },
+    {
+      "id": "D25",
+      "category": "aggregate",
+      "expected_status": "ANSWERED",
+      "actual_status": "ANSWERED",
+      "status_match": true,
+      "expected_refs": [],
+      "included_refs": [],
+      "all_required_refs": true,
+      "successful_tools": [
+        "list_findings"
+      ],
+      "any_expected_tool": true,
+      "duration_ms": 4.66,
+      "reason_code": "OK"
+    }
+  ],
+  "note": "Status and citation coverage only; not semantic correctness, answer quality, holdout or LLM evaluation."
+}

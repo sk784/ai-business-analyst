@@ -11,6 +11,7 @@ class Settings:
     postgres_user: str = "analyst"
     postgres_password: str = field(default="", repr=False)
     postgres_db: str = "analyst"
+    assistant_engine: str = "reference"
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -24,4 +25,5 @@ class Settings:
             postgres_user=os.getenv("POSTGRES_USER", "analyst"),
             postgres_password=os.getenv("POSTGRES_PASSWORD", ""),
             postgres_db=os.getenv("POSTGRES_DB", "analyst"),
+            assistant_engine=os.getenv("ASSISTANT_ENGINE", "reference"),
         )
