@@ -1,7 +1,7 @@
 # AI Business Analyst
 Read-only audit of B2B supplier contracts, invoices and outgoing payments.
 
-**Checkpoint 0.9.0 — stage 14:** opt-in local llama.cpp inference and learned embeddings, real PostgreSQL/pgvector, LangGraph, MCP and React/TypeScript. Offline remains the default; paid APIs remain disabled. Local CPU model quality and latency are experimental; see stage 14 verification.
+**Checkpoint 0.10.0 — stage 15:** quality gates, scoped local-model routing, and explicit hybrid PDF retrieval. Offline remains the default; paid APIs remain disabled. See [stage 15 results](docs/status-stage15.md) and [ADR-011](docs/adr/ADR-011-quality-gates-hybrid.md).
 
 ## Quick start: real calculation without database or paid API
 Requires Python 3.12. No third-party packages needed for the domain example.
@@ -148,7 +148,7 @@ cd backend
 python -m tests.eval_assistant
 python -m unittest tests.test_assistant -v
 ```
-Public development eval checks status and evidence coverage on 25 questions; not full semantic answer correctness or real LLM evaluation. Amounts tested separately in domain/tool tests.
+The original offline public development eval checks status and evidence coverage on 25 questions. Stage 15 additionally evaluates required structured facts and unwanted tool calls using actual local inference; see the measured results below. Neither is a holdout or a general answer-quality guarantee.
 
 ## MCP tool server and metrics (stage 10)
 
@@ -303,3 +303,25 @@ uv run --no-sync python -m tests.eval_local
 ```
 
 Model cards / runtime: [Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B), [Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B), [llama.cpp server](https://github.com/ggml-org/llama.cpp/blob/b13800/tools/server/README.md). Both model families have Apache-2.0 licenses; llama.cpp MIT. The initial download is not inference or a paid API call.
+
+
+## Stage 15 — quality and hybrid retrieval
+
+With the existing local setup, enable the chat planner explicitly via
+`LOCAL_PLANNER=true`; indexing still requires the local embedding setup
+and PostgreSQL. Document search supports **lexical**, **semantic** and
+**hybrid**. The hybrid mode requires a complete in-scope embedding index
+and does not silently fall back to text search. It fuses lexical and
+cosine ranks using reciprocal rank fusion (RRF), not raw score addition.
+Only when the initial lexical result is empty may bounded payment-term
+synonyms be used. Hybrid scores are rank scores, not confidence.
+Assistant contract tools still use lexical retrieval.
+
+Actual CPU inference on synthetic public-development data: on 10 paired
+questions, joint status/fact/source checks rose from 8/10 to 10/10,
+unnecessary actions from 6 to 0 and model requests from 15 to 8.
+An additional 15 public questions passed the same checks. In six
+document-search queries, top first relevant hit rose from 5/6 to 6/6
+and micro recall@1 from 5/7 to 6/7. No holdout or Mac SLA claim.
+See [raw evaluation results](docs/eval-results/) and
+[verification details](docs/status-stage15.md).

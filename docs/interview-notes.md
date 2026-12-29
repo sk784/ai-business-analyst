@@ -99,3 +99,20 @@ Updated 2026-12-29, checkpoint 0.7.0. Distinguish verified local prototype from 
 - How do you control costs? Local requests have zero paid API fee, but hardware/electricity/time are costs. Local runtime is explicit, fixed to loopback. Token counts and latency are observed. Real paid provider disabled; separate simulation tests budgeting.
 - Structured output vs native tool calling: constrained selection is our application-level tool calling approach; we did not use model-provider native function calling. It suits a tiny model and reduces generation latency. The tradeoff is a narrow action menu.
 - Observed evidence: public-dev quality results in stage14-local.json. Explain misses and irrelevant actions instead of calling three questions a production benchmark. Native Mac runtime not yet verified.
+
+## Stage 15 — quality and hybrid retrieval
+- **Evals:** make a fixed set of questions, specify expected status, factual
+  fields, source IDs and acceptable tools, then run both implementations.
+  A citation or an attractive answer alone does not prove correctness.
+  Development data is for tuning, unseen holdout is for evaluation.
+- **Hybrid search:** lexical search matches words, embeddings match semantic
+  similarity. Reciprocal rank fusion combines positions, not incompatible
+  raw scores. Example: rank 1 in both lists gets 2/21; a hit in one list
+  alone gets 1/21. Actual measured six-query result is promising, not general.
+- **Guardrails:** the model chooses an allowed action, not arbitrary SQL or
+  money. Backend validates ID and scope and directly rejects mutations.
+  Like a strongly typed event in Flutter, the selected action is mapped to
+  a validated handler; unlike Bloc, LangGraph controls workflow execution.
+- **Trade-off:** fewer model passes cut cost and latency but narrow behavior.
+  Treat unknown as unknown and possible duplicate as suspicion. A second
+  model is not needed to render reproducible numbers.

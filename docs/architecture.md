@@ -402,3 +402,13 @@ Next: start Day 1 scaffold and Day 2 financial core only; use public fixture inp
 
 ### Stage 14 local inference branch
 Native FastAPI process → fixed loopback llama.cpp chat (8085) → constrained action index → typed read-only action → LangGraph workflow → deterministic renderer. Separate user-triggered index/search → llama.cpp embeddings (8086) → 1024-dimensional vector storage and exact scoped cosine. Existing 1536 dimensions and offline/fixture modes preserved. No source text or monetary rows sent to chat model. See ADR-010.
+
+### Stage 15 quality path
+Explicit scope validation before local inference -> narrowed action menu ->
+one constrained model decision -> bounded typed action path -> deterministic
+fact renderer with citations. Unknown or forbidden requests can stop before
+inference. Scenario eval checks required factual fields separately from status
+and required citations. Document hybrid mode fuses two scoped ranked lists:
+RRF score = sum(1/(20 + rank)), ranks starting at one. One query embedding,
+exact cosine, lexical expansion only if original lexical hits are absent.
+No missing-index fallback. See ADR-011; agent contract lookup remains lexical.

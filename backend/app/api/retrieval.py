@@ -19,7 +19,7 @@ class SearchBody(StrictBody):
     supplier_id: str | None = Field(default=None,max_length=64)
     document_id: UUID | None = None
     k: StrictInt = Field(default=5,ge=1,le=5)
-    mode: Literal["lexical","semantic"] = "lexical"
+    mode: Literal["lexical","semantic","hybrid"] = "lexical"
 
 
 @router.post("/revisions/{revision_id}/retrieval/search")

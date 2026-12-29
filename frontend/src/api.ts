@@ -108,10 +108,10 @@ export const api = {
       body: JSON.stringify({ question }),
       headers: { "Idempotency-Key": key },
     }, AbortSignal.timeout(380_000)),
-  search: (id: string, query: string, mode: "lexical" | "semantic" = "lexical") =>
+  search: (id: string, query: string, mode: "lexical" | "semantic" | "hybrid" = "lexical") =>
     request<SearchResult>(revPath(id) + "/retrieval/search", {
       method: "POST", body: JSON.stringify({ query, mode, k: 5 }),
-    }, AbortSignal.timeout(mode === "semantic" ? 150_000 : 60_000)),
+    }, AbortSignal.timeout(mode === "lexical" ? 60_000 : 150_000)),
   indexDocument: (id: string, doc: string) =>
     request<{new_chunks: number; cached_chunks: number; dimensions: number}>(revPath(id) + "/retrieval/index/" + part(doc), { method: "POST" }, AbortSignal.timeout(320_000)),
   metrics: () => request<Metrics>("/metrics"),

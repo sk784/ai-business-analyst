@@ -7,6 +7,7 @@ from app.ingestion.models import Role
 from .chunks import CHUNKER_VERSION, chunks_for
 from .embeddings import DIMENSIONS, MAX_BATCH, validated_batch
 from .lexical import rank_lexical
+from .hybrid import rank_hybrid, CANDIDATES
 from .scope import resolve_scope
 
 MAX_INDEX_CHUNKS = 128
@@ -101,9 +102,9 @@ class RetrievalService:
         t=time.monotonic()
         if not query.strip():
             raise ServiceError("QUERY_EMPTY","Пустой поисковый запрос",422)
-        if mode not in {"lexical","semantic"} or not 1<=k<=5 or len(query)>500:
+        if mode not in {"lexical","semantic","hybrid"} or not 1<=k<=5 or len(query)>500:
             raise ServiceError("SEARCH_LIMIT","Недопустимые параметры поиска",422)
-        if mode=="semantic":
+        if mode in ("semantic","hybrid"):
             self._provider()
         scope=resolve_scope(rev,query,contract_id,supplier_id,document_id)
         chunks=await self._cpu(chunks_for,rev,set(scope.documents))
@@ -111,8 +112,8 @@ class RetrievalService:
             raise ServiceError("SEARCH_SCOPE_TOO_LARGE","Уточните договор или документ",422)
         docs={d.id:d for d in rev.source.documents}
         result={"revision_id":str(rev.id),"revision_version":rev.version,
-                "mode":mode,"embedding_mode":self.embedding_mode if mode=="semantic" else "not_used",
-                "ranking":"bm25_prefix" if mode=="lexical" else self.store.mode,
+                "mode":mode,"embedding_mode":self.embedding_mode if mode in ("semantic","hybrid") else "not_used",
+                "ranking":"bm25_prefix" if mode=="lexical" else ("rrf_bm25_cosine" if mode=="hybrid" else self.store.mode),
                 "chunker_version":CHUNKER_VERSION,"candidate_documents":len(scope.documents),
                 "candidate_chunks":len(chunks),"status":"NO_MATCH","reason":scope.reason,
                 "hits":[],"provider_calls":0,"prompt_tokens":0,
@@ -130,8 +131,11 @@ class RetrievalService:
             result["provider_calls"]=1
             result["prompt_tokens"]=batch.prompt_tokens
             by_id={c.id:c for c in chunks}
-            ranked=[(by_id[cid],score) for cid,score in
-                    await self.store.rank(rev.id,key,ids,batch.vectors[0],k)]
+            semantic=await self.store.rank(rev.id,key,ids,batch.vectors[0],CANDIDATES if mode=="hybrid" else k)
+            if mode=="hybrid":
+                ranked=await self._cpu(rank_hybrid,chunks,query,semantic,k)
+            else:
+                ranked=[(by_id[cid],score) for cid,score in semantic]
         chars=0
         for ch,score in ranked:
             if chars+len(ch.text)>MAX_CONTEXT_CHARS:

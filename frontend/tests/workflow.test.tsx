@@ -186,7 +186,7 @@ beforeEach(() => {
   current = structuredClone(base);
   contract = { ...blank };
   mock.config.mockResolvedValue({
-    version: "0.9.0",
+    version: "0.10.0",
     storage: "memory_volatile",
     assistant_mode: "offline_rules",
     assistant_engine: "reference",
@@ -392,6 +392,11 @@ describe("Local semantic search (simulated HTTP API)", () => {
     click("Найти");
     await screen.findByText("Условие оплаты");
     expect(mock.search).toHaveBeenCalledWith(base.id, "Срок C-001", "semantic");
+    change("Режим поиска", "hybrid");
+    click("Найти");
+    await screen.findByText("Условие оплаты");
+    expect(mock.search).toHaveBeenCalledWith(base.id, "Срок C-001", "hybrid");
+
     click("Источник 1 ↗");
     expect(open).toHaveBeenCalledWith(ev.id);
   });

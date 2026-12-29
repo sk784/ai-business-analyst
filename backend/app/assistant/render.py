@@ -54,6 +54,9 @@ def render_block(b: FactBlock):
         for p in d["related_payments"]:
             lines.append(f"{p['payment_id']}: {money(p['amount'])}, {p['payment_date']}, "
                          f"{PAYMENT_NAMES.get(p['classification'],p['classification'])}.")
+        if d.get("suspected_duplicate_payment_ids"):
+            lines.append("Возможное повторение платежей: "+", ".join(d["suspected_duplicate_payment_ids"])+
+                         ". Требуется проверка; это не доказанный финансовый ущерб.")
         if d["payments_truncated"]:
             lines.append(f"Показано {len(d['related_payments'])} из {d['related_payment_count']} связанных с ID операций.")
     elif b.template=="overdue":

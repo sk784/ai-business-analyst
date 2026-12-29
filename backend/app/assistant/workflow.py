@@ -82,6 +82,11 @@ class Session:
     async def plan(self):
         if FORBIDDEN.search(self.question):
             return self.complete("INSUFFICIENT_DATA","FORBIDDEN_ACTION")
+        if self.planner.mode == "local_llamacpp" and not self.trace:
+            try:
+                self.facade.question_scope(self.question)
+            except ServiceError as exc:
+                return self.complete("INSUFFICIENT_DATA",exc.code)
         if self.model_turns>=MAX_PLANS:
             return self.complete("ERROR","PLAN_LIMIT")
         self.model_turns+=1

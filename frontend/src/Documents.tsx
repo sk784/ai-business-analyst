@@ -37,7 +37,7 @@ export function DocumentsView({
     [pages, setPages] = useState<EvidenceMeta[]>([]),
     [query, setQuery] = useState(""),
     [search, setSearch] = useState<SearchResult | null>(null),
-    [mode, setMode] = useState<"lexical" | "semantic">("lexical"),
+    [mode, setMode] = useState<"lexical" | "semantic" | "hybrid">("lexical"),
     [indexed, setIndexed] = useState<Record<string, string>>({});
   if (!revision)
     return (
@@ -109,7 +109,7 @@ export function DocumentsView({
       )}
       <Panel
         title="Поиск по договорам"
-        subtitle={semanticAvailable ? "Семантический поиск требует индексации всех договоров в выбранной области." : "Лексический поиск по фрагментам PDF, без embeddings и генерации."}
+        subtitle={semanticAvailable ? "Семантический и гибридный поиск требуют индексации всех договоров в выбранной области." : "Лексический поиск по фрагментам PDF, без embeddings и генерации."}
       >
         <form
           className="inline wrap"
@@ -125,8 +125,8 @@ export function DocumentsView({
           }}
         >
           {semanticAvailable && <select aria-label="Режим поиска" disabled={busy} value={mode}
-            onChange={e => {setMode(e.target.value === "semantic" ? "semantic" : "lexical"); setSearch(null);}}>
-            <option value="lexical">Лексический</option><option value="semantic">Семантический (локальный)</option>
+            onChange={e => {setMode(e.target.value === "hybrid" ? "hybrid" : e.target.value === "semantic" ? "semantic" : "lexical"); setSearch(null);}}>
+            <option value="lexical">Лексический</option><option value="semantic">Семантический (локальный)</option><option value="hybrid">Гибридный (ключевые слова + смысл)</option>
           </select>}
           <input
             aria-label="Поиск по договорам"

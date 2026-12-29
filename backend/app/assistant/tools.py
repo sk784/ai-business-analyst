@@ -10,6 +10,7 @@ from pydantic import ValidationError
 from app.application.revisions import ServiceError, missing
 from app.domain.serialize import to_jsonable
 from app.retrieval.scope import MENTION
+from app.retrieval.hybrid import PENALTY
 from .contracts import ARGUMENTS
 
 MAX_REFS=40
@@ -77,8 +78,8 @@ class ToolsFacade:
         if supplier is not None and supplier not in self._suppliers:
             raise ServiceError("SUPPLIER_NOT_FOUND","Поставщик отсутствует в реестре",404)
 
-    def constrain_question(self,question,name,arguments):
-        """The planner cannot route an explicit subject to a different same-report subject."""
+    def question_scope(self,question):
+        """Resolve explicit IDs exactly before a local model can see/route the query."""
         scopes={"C":self._contracts,"I":self._invoices,"S":self._suppliers}
         chosen={}
         for mention in MENTION.findall(question):
@@ -89,8 +90,6 @@ class ToolsFacade:
             if kind in chosen and chosen[kind]!=matches[0]:
                 raise ServiceError("QUESTION_SCOPE_CONFLICT","Несогласованные идентификаторы вопроса",422)
             chosen[kind]=matches[0]
-        if not chosen:
-            return arguments
         iid,cid,sid=chosen.get("I"),chosen.get("C"),chosen.get("S")
         inv=self._invoices.get(iid)
         if inv:
@@ -99,6 +98,13 @@ class ToolsFacade:
             cid,sid=inv.contract_id,inv.supplier_id
         if cid and sid and self._contracts[cid].supplier_id!=sid:
             raise ServiceError("QUESTION_SCOPE_CONFLICT","Договор и поставщик не совпадают",422)
+        return iid,cid,sid
+
+    def constrain_question(self,question,name,arguments):
+        """The planner cannot route an explicit subject to a different same-report subject."""
+        iid,cid,sid=self.question_scope(question)
+        if not any((iid,cid,sid)):
+            return arguments
         result=dict(arguments)
         def bind(key,value):
             if value is not None:
@@ -170,6 +176,12 @@ class ToolsFacade:
         if term:
             term.pop("evidence_ids",None)
         page=related[:MAX_ROWS]
+        # Flag only displayed operations of the requested invoice, based on
+        # trusted report findings. Never expose the other invoice's subject IDs.
+        page_ids={p["payment_id"] for p in page}
+        suspected=sorted({subject for finding in self.result["findings"]
+                          if finding["type"]=="SUSPECTED_DUPLICATE_PAYMENT"
+                          for subject in finding["subjects"] if subject in page_ids})
         data={k:v for k,v in row.items() if k not in ("evidence_ids","linked_payment_ids")}
         data.update({"linked_payment_ids":row["linked_payment_ids"][:MAX_ROWS],
                      "linked_payment_count":len(row["linked_payment_ids"]),
@@ -178,7 +190,8 @@ class ToolsFacade:
                      "contract_term":term,"related_payment_count":len(related),
                      "related_payments":[{k:v for k,v in p.items() if k!="evidence_ids"} |
                           {"payment_date":self._payments[p["payment_id"]].payment_date.isoformat()}
-                          for p in page],"payments_truncated":len(page)<len(related)})
+                          for p in page],"payments_truncated":len(page)<len(related),
+                     "suspected_duplicate_payment_ids":suspected})
         refs=list(row["evidence_ids"])
         for p in page:
             refs.extend(p["evidence_ids"])
@@ -244,17 +257,19 @@ class ToolsFacade:
     async def _search(self,args):
         result=await self.retrieval.search(self.revision,args.query,contract_id=args.contract_id,
                                            supplier_id=args.supplier_id,k=args.k,mode="lexical")
-        if result["status"]!="FOUND":
+        penalty_question=bool(PENALTY.search(args.query))
+        hits=[h for h in result["hits"] if not penalty_question or PENALTY.search(h["text"])]
+        if result["status"]!="FOUND" or not hits:
             raise ServiceError("NO_CONTRACT_SOURCE","Подходящий источник не найден",404)
         blocks=[]
         # Only actual verified binding permits a typed term proposition.
         seen=set()
-        for h in result["hits"]:
+        for h in hits:
             cid=h["verified_contract_id"]
             ev=self._evidence.get(h["evidence_id"])
             if ev is None or not ev.text or ev.text[h["start"]:h["end"]]!=h["text"]:
                 raise ServiceError("EVIDENCE_SCOPE_INVALID","Цитата не совпадает с источником",409)
-            if cid and cid not in seen:
+            if cid and cid not in seen and not penalty_question:
                 seen.add(cid)
                 c=self._contracts[cid]
                 quote=dict(self.revision.confirmations).get(cid)
@@ -267,5 +282,5 @@ class ToolsFacade:
             blocks.append(self._block("source_quote",{k:h[k] for k in
                 ("file_name","page","text","chunk_id","document_id","document_binding","verified_contract_id",
                  "start","end","source_sha256","text_sha256")},(h["evidence_id"],),
-                incomplete=h["document_binding"]!="VERIFIED"))
+                incomplete=penalty_question or h["document_binding"]!="VERIFIED"))
         return blocks

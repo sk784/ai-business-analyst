@@ -1,0 +1,297 @@
+{
+  "dataset": "public-dev",
+  "model": "Qwen3-Embedding-0.6B",
+  "storage": "postgresql_pgvector",
+  "cases": [
+    {
+      "id": "H01",
+      "question": "Какой срок оплаты по C-001?",
+      "expected": [
+        "DOC:C-001:P2"
+      ],
+      "semantic": {
+        "elapsed_ms": 2541.94,
+        "ranking": "pgvector_exact_cosine",
+        "hits": [
+          {
+            "logical": "DOC:C-001:P2",
+            "score": 0.67585176
+          },
+          {
+            "logical": "DOC:C-001:P1",
+            "score": 0.59214631
+          }
+        ]
+      },
+      "hybrid": {
+        "elapsed_ms": 2481.35,
+        "ranking": "rrf_bm25_cosine",
+        "hits": [
+          {
+            "logical": "DOC:C-001:P1",
+            "score": 0.09307359
+          },
+          {
+            "logical": "DOC:C-001:P2",
+            "score": 0.09307359
+          }
+        ]
+      }
+    },
+    {
+      "id": "H02",
+      "question": "На какую дату установлен фиксированный срок по C-003?",
+      "expected": [
+        "DOC:C-003:P1"
+      ],
+      "semantic": {
+        "elapsed_ms": 2756.84,
+        "ranking": "pgvector_exact_cosine",
+        "hits": [
+          {
+            "logical": "DOC:C-003:P1",
+            "score": 0.57507163
+          },
+          {
+            "logical": "DOC:C-003:P2",
+            "score": 0.50755872
+          }
+        ]
+      },
+      "hybrid": {
+        "elapsed_ms": 3023.55,
+        "ranking": "rrf_bm25_cosine",
+        "hits": [
+          {
+            "logical": "DOC:C-003:P1",
+            "score": 0.0952381
+          },
+          {
+            "logical": "DOC:C-003:P2",
+            "score": 0.04545455
+          }
+        ]
+      }
+    },
+    {
+      "id": "H03",
+      "question": "3 рабочих дня на отчётность в C-002 означают срок платежа?",
+      "expected": [
+        "DOC:C-002:P1",
+        "DOC:C-002:P2"
+      ],
+      "semantic": {
+        "elapsed_ms": 2855.09,
+        "ranking": "pgvector_exact_cosine",
+        "hits": [
+          {
+            "logical": "DOC:C-002:P2",
+            "score": 0.64559925
+          },
+          {
+            "logical": "DOC:C-002:P1",
+            "score": 0.58229586
+          }
+        ]
+      },
+      "hybrid": {
+        "elapsed_ms": 2580.68,
+        "ranking": "rrf_bm25_cosine",
+        "hits": [
+          {
+            "logical": "DOC:C-002:P1",
+            "score": 0.09307359
+          },
+          {
+            "logical": "DOC:C-002:P2",
+            "score": 0.09307359
+          }
+        ]
+      }
+    },
+    {
+      "id": "H04",
+      "question": "Где написано про 5 банковских дней оплаты по C-004?",
+      "expected": [
+        "DOC:C-004:P2"
+      ],
+      "semantic": {
+        "elapsed_ms": 3032.95,
+        "ranking": "pgvector_exact_cosine",
+        "hits": [
+          {
+            "logical": "DOC:C-004:P2",
+            "score": 0.6782847
+          },
+          {
+            "logical": "DOC:C-004:P1",
+            "score": 0.54928577
+          }
+        ]
+      },
+      "hybrid": {
+        "elapsed_ms": 3344.8,
+        "ranking": "rrf_bm25_cosine",
+        "hits": [
+          {
+            "logical": "DOC:C-004:P2",
+            "score": 0.0952381
+          },
+          {
+            "logical": "DOC:C-004:P1",
+            "score": 0.09090909
+          }
+        ]
+      }
+    },
+    {
+      "id": "H05",
+      "question": "Когда требуется перечислить средства C-002?",
+      "expected": [
+        "DOC:C-002:P2"
+      ],
+      "semantic": {
+        "elapsed_ms": 4193.75,
+        "ranking": "pgvector_exact_cosine",
+        "hits": [
+          {
+            "logical": "DOC:C-002:P1",
+            "score": 0.55159353
+          },
+          {
+            "logical": "DOC:C-002:P2",
+            "score": 0.52645017
+          }
+        ]
+      },
+      "hybrid": {
+        "elapsed_ms": 3121.79,
+        "ranking": "rrf_bm25_cosine",
+        "hits": [
+          {
+            "logical": "DOC:C-002:P2",
+            "score": 0.09307359
+          },
+          {
+            "logical": "DOC:C-002:P1",
+            "score": 0.09307359
+          }
+        ]
+      }
+    },
+    {
+      "id": "H06",
+      "question": "Когда нужно погасить подтверждённый счёт по C-001?",
+      "expected": [
+        "DOC:C-001:P2"
+      ],
+      "semantic": {
+        "elapsed_ms": 4029.64,
+        "ranking": "pgvector_exact_cosine",
+        "hits": [
+          {
+            "logical": "DOC:C-001:P2",
+            "score": 0.63629442
+          },
+          {
+            "logical": "DOC:C-001:P1",
+            "score": 0.56937465
+          }
+        ]
+      },
+      "hybrid": {
+        "elapsed_ms": 4576.53,
+        "ranking": "rrf_bm25_cosine",
+        "hits": [
+          {
+            "logical": "DOC:C-001:P2",
+            "score": 0.0952381
+          },
+          {
+            "logical": "DOC:C-001:P1",
+            "score": 0.09090909
+          }
+        ]
+      }
+    }
+  ],
+  "indices": [
+    {
+      "document_id": "e7b4bf4b-1e01-51db-bdc7-228b266c6be3",
+      "revision_id": "b2c25b1d-a812-4e3d-a8b3-0cb614ade05a",
+      "mode": "local_llamacpp",
+      "model": "aba-qwen3-embedding-0.6b:06507c7b42688469",
+      "chunker_version": "page-window-v1",
+      "dimensions": 1024,
+      "chunks": 2,
+      "new_chunks": 2,
+      "cached_chunks": 0,
+      "provider_calls": 2,
+      "prompt_tokens": 546,
+      "elapsed_ms": 12488.68
+    },
+    {
+      "document_id": "f1d64631-1941-5e02-959a-ac24a87ad6fa",
+      "revision_id": "b2c25b1d-a812-4e3d-a8b3-0cb614ade05a",
+      "mode": "local_llamacpp",
+      "model": "aba-qwen3-embedding-0.6b:06507c7b42688469",
+      "chunker_version": "page-window-v1",
+      "dimensions": 1024,
+      "chunks": 2,
+      "new_chunks": 2,
+      "cached_chunks": 0,
+      "provider_calls": 2,
+      "prompt_tokens": 548,
+      "elapsed_ms": 15696.8
+    },
+    {
+      "document_id": "715ce482-a551-58c4-9d42-6a270fae7c40",
+      "revision_id": "b2c25b1d-a812-4e3d-a8b3-0cb614ade05a",
+      "mode": "local_llamacpp",
+      "model": "aba-qwen3-embedding-0.6b:06507c7b42688469",
+      "chunker_version": "page-window-v1",
+      "dimensions": 1024,
+      "chunks": 2,
+      "new_chunks": 2,
+      "cached_chunks": 0,
+      "provider_calls": 2,
+      "prompt_tokens": 537,
+      "elapsed_ms": 13222.23
+    },
+    {
+      "document_id": "8b9ab03b-e185-5664-8e9b-40ffdfa38858",
+      "revision_id": "b2c25b1d-a812-4e3d-a8b3-0cb614ade05a",
+      "mode": "local_llamacpp",
+      "model": "aba-qwen3-embedding-0.6b:06507c7b42688469",
+      "chunker_version": "page-window-v1",
+      "dimensions": 1024,
+      "chunks": 2,
+      "new_chunks": 2,
+      "cached_chunks": 0,
+      "provider_calls": 2,
+      "prompt_tokens": 535,
+      "elapsed_ms": 18105.3
+    }
+  ],
+  "summary": {
+    "semantic": {
+      "recall_at_1": 0.7143,
+      "recall_at_3": 1.0,
+      "first_hit_cases": 5,
+      "mrr": 0.9167,
+      "median_ms": 2944.02
+    },
+    "hybrid": {
+      "recall_at_1": 0.7143,
+      "recall_at_3": 1.0,
+      "first_hit_cases": 5,
+      "mrr": 0.9167,
+      "median_ms": 3072.67
+    }
+  },
+  "unknown_scope": {
+    "status": "NO_MATCH",
+    "provider_calls": 0
+  },
+  "note": "Actual learned vectors and real pgvector; six public development questions, not held out."
+}
