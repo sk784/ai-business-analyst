@@ -1,11 +1,10 @@
 FROM python:3.12-slim
 WORKDIR /app
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-COPY pyproject.toml ./
-# Day 1: top-level pins; full lock will be generated when package index is reachable.
-RUN python -c "import tomllib; print('\n'.join(tomllib.load(open('pyproject.toml','rb'))['project']['dependencies']))" > /tmp/requirements.txt \
-    && pip install --no-cache-dir -r /tmp/requirements.txt \
-    && rm /tmp/requirements.txt
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 UV_LINK_MODE=copy
+COPY pyproject.toml uv.lock ./
+RUN pip install --no-cache-dir uv==0.13.15 \
+    && uv sync --locked --no-dev --extra graph --extra mcp --no-cache
+ENV PATH="/app/.venv/bin:$PATH"
 COPY app ./app
 COPY alembic.ini ./
 COPY alembic ./alembic

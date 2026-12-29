@@ -1,6 +1,7 @@
 """Opt-in real PostgreSQL tests against an already migrated disposable database."""
 from dataclasses import replace
 import asyncio
+from importlib.util import find_spec
 import os
 import unittest
 from uuid import UUID, uuid4
@@ -81,3 +82,39 @@ class PostgresTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ServiceError) as err:
             await fresh.search(other,"Срок оплаты C-002",mode="semantic")
         self.assertEqual(err.exception.code,"INDEX_REQUIRED")
+
+    @unittest.skipUnless(find_spec("langgraph"),"requires actual LangGraph")
+    async def test_real_postgres_with_langgraph(self):
+        settings=replace(Settings.from_env(),db_required=True,assistant_engine="langgraph")
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(settings)),base_url="http://test") as c:
+            self.assertEqual((await c.get("/health/ready")).status_code,200)
+            config=(await c.get("/api/v1/config")).json()
+            self.assertEqual(config["storage"],"postgresql")
+            self.assertEqual(config["assistant_engine"],"langgraph")
+            self.assertFalse(config["live_llm_available"])
+            report=await exercise(c)
+            assert_golden(self,report["result"])
+        # A fresh application has no prior process-local state; reload report from SQL.
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(settings)),base_url="http://test") as c:
+            url="/api/v1/reports/"+report["id"]
+            self.assertEqual((await c.get(url)).json(),report)
+            question={"question":"Почему I-002 просрочен и какое условие подтверждает расчёт?"}
+            response=await c.post(url+"/assistant/ask",json=question,headers={"Idempotency-Key":"graph-pg"})
+            self.assertEqual(response.status_code,200,response.text)
+            answer=response.json()
+            self.assertEqual(answer["engine"],"langgraph")
+            self.assertEqual(answer["answer_status"],"ANSWERED")
+            self.assertIn("120000.00",answer["rendered_answer"])
+            self.assertEqual(answer["metrics"]["model_requests"],0)
+            self.assertEqual([t["name"] for t in answer["tool_trace"]],["reconcile_invoice","search_contract_terms"])
+            self.assertTrue(answer["blocks"])
+            for b in answer["blocks"]:
+                for eid in b["evidence_ids"]:
+                    evidence=await c.get(f"/api/v1/revisions/{report['revision_id']}/evidence/{eid}")
+                    self.assertEqual(evidence.status_code,200,evidence.text)
+            replay=await c.post(url+"/assistant/ask",json=question,headers={"Idempotency-Key":"graph-pg"})
+            self.assertEqual(replay.json(),answer)
+            self.assertEqual(replay.headers["X-Idempotent-Replay"],"true")
+            trace=await c.get(url+"/assistant/runs/"+answer["assistant_run_id"])
+            self.assertEqual(trace.status_code,200)
+            self.assertNotIn(question["question"],trace.text)

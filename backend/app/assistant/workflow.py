@@ -194,7 +194,11 @@ class Workflow:
             async with asyncio.timeout(RUN_TIMEOUT):
                 if self.graph is None:
                     return await reference_run(s)
-                state=await self.graph.ainvoke({"session":s,"phase":"plan"},{"recursion_limit":32})
+                # LangGraph pulls in LangSmith. Do not let ambient environment flags
+                # transmit questions, source text or facts to a tracing service.
+                from langsmith import tracing_context
+                with tracing_context(enabled=False):
+                    state=await self.graph.ainvoke({"session":s,"phase":"plan"},{"recursion_limit":32})
                 return state["session"].answer
         except asyncio.TimeoutError:
             s.complete("ERROR","RUN_TIMEOUT")

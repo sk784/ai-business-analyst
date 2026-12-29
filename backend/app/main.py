@@ -60,7 +60,7 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
 
     service = FastAPI(
         title="AI Business Analyst",
-        version="0.6.0",
+        version="0.7.0",
         description="Document import, scoped retrieval, manual confirmation and deterministic audit.",
         lifespan=lifespan,
     )
@@ -142,7 +142,7 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
     async def config():
         return {
             "version": service.version,
-            "stage": "web_workflow",
+            "stage": "integration_verified",
             "web_available": web_available,
             "mcp_transport": "stdio_local_optional",
             "metrics_available": True,

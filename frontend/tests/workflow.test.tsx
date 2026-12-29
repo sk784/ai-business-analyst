@@ -185,7 +185,7 @@ beforeEach(() => {
   current = structuredClone(base);
   contract = { ...blank };
   mock.config.mockResolvedValue({
-    version: "0.6.0",
+    version: "0.7.0",
     storage: "memory_volatile",
     assistant_mode: "offline_rules",
     assistant_engine: "reference",

@@ -1,0 +1,207 @@
+{
+  "dataset": "public-dev",
+  "mode": "lexical_bm25_prefix",
+  "raw": {
+    "recall@1": {
+      "hits": 5,
+      "required": 11,
+      "fraction": 0.4545,
+      "all_required_cases": 4,
+      "cases": 10
+    },
+    "recall@3": {
+      "hits": 7,
+      "required": 11,
+      "fraction": 0.6364,
+      "all_required_cases": 6,
+      "cases": 10
+    },
+    "recall@5": {
+      "hits": 7,
+      "required": 11,
+      "fraction": 0.6364,
+      "all_required_cases": 6,
+      "cases": 10
+    },
+    "median_ms": 5.734999999999999
+  },
+  "term_query": {
+    "recall@1": {
+      "hits": 8,
+      "required": 11,
+      "fraction": 0.7273,
+      "all_required_cases": 7,
+      "cases": 10
+    },
+    "recall@3": {
+      "hits": 11,
+      "required": 11,
+      "fraction": 1.0,
+      "all_required_cases": 10,
+      "cases": 10
+    },
+    "recall@5": {
+      "hits": 11,
+      "required": 11,
+      "fraction": 1.0,
+      "all_required_cases": 10,
+      "cases": 10
+    },
+    "median_ms": 4.33
+  },
+  "unknown_contract": {
+    "status": "NO_MATCH",
+    "hits": 0
+  },
+  "details": [
+    {
+      "id": "D01",
+      "expected": [
+        "DOC:C-001:P2"
+      ],
+      "raw": [
+        "DOC:C-001:P2",
+        "DOC:C-001:P1"
+      ],
+      "term_query": [
+        "DOC:C-001:P1",
+        "DOC:C-001:P2"
+      ],
+      "raw_elapsed_ms": 48.92,
+      "term_query_elapsed_ms": 9.22
+    },
+    {
+      "id": "D02",
+      "expected": [
+        "DOC:C-003:P1"
+      ],
+      "raw": [
+        "DOC:C-003:P1"
+      ],
+      "term_query": [
+        "DOC:C-003:P1",
+        "DOC:C-003:P2"
+      ],
+      "raw_elapsed_ms": 4.69,
+      "term_query_elapsed_ms": 8.59
+    },
+    {
+      "id": "D03",
+      "expected": [
+        "DOC:C-004:P2"
+      ],
+      "raw": [
+        "DOC:C-004:P2",
+        "DOC:C-004:P1"
+      ],
+      "term_query": [
+        "DOC:C-004:P2",
+        "DOC:C-004:P1"
+      ],
+      "raw_elapsed_ms": 3.51,
+      "term_query_elapsed_ms": 4.38
+    },
+    {
+      "id": "D04",
+      "expected": [
+        "DOC:C-002:P1",
+        "DOC:C-002:P2"
+      ],
+      "raw": [
+        "DOC:C-002:P1",
+        "DOC:C-002:P2"
+      ],
+      "term_query": [
+        "DOC:C-002:P1",
+        "DOC:C-002:P2"
+      ],
+      "raw_elapsed_ms": 3.23,
+      "term_query_elapsed_ms": 2.5
+    },
+    {
+      "id": "D06",
+      "expected": [
+        "DOC:C-002:P2"
+      ],
+      "raw": [],
+      "term_query": [
+        "DOC:C-002:P2",
+        "DOC:C-002:P1"
+      ],
+      "raw_elapsed_ms": 9.2,
+      "term_query_elapsed_ms": 4.66
+    },
+    {
+      "id": "D07",
+      "expected": [
+        "DOC:C-003:P1"
+      ],
+      "raw": [],
+      "term_query": [
+        "DOC:C-003:P1",
+        "DOC:C-003:P2"
+      ],
+      "raw_elapsed_ms": 6.71,
+      "term_query_elapsed_ms": 4.09
+    },
+    {
+      "id": "D10",
+      "expected": [
+        "DOC:C-004:P2"
+      ],
+      "raw": [],
+      "term_query": [
+        "DOC:C-004:P1",
+        "DOC:C-004:P2"
+      ],
+      "raw_elapsed_ms": 4.74,
+      "term_query_elapsed_ms": 26.66
+    },
+    {
+      "id": "D12",
+      "expected": [
+        "DOC:C-002:P2"
+      ],
+      "raw": [],
+      "term_query": [
+        "DOC:C-002:P2",
+        "DOC:C-002:P1"
+      ],
+      "raw_elapsed_ms": 7.38,
+      "term_query_elapsed_ms": 2.33
+    },
+    {
+      "id": "D17",
+      "expected": [
+        "DOC:C-002:P2"
+      ],
+      "raw": [
+        "DOC:C-002:P1",
+        "DOC:C-002:P2"
+      ],
+      "term_query": [
+        "DOC:C-002:P2",
+        "DOC:C-002:P1"
+      ],
+      "raw_elapsed_ms": 5.81,
+      "term_query_elapsed_ms": 4.28
+    },
+    {
+      "id": "D24",
+      "expected": [
+        "DOC:C-004:P2"
+      ],
+      "raw": [
+        "DOC:C-004:P2",
+        "DOC:C-004:P1"
+      ],
+      "term_query": [
+        "DOC:C-004:P2",
+        "DOC:C-004:P1"
+      ],
+      "raw_elapsed_ms": 5.66,
+      "term_query_elapsed_ms": 3.39
+    }
+  ],
+  "note": "not held out; document evidence only; no answer generation, not semantic model quality"
+}

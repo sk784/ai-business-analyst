@@ -1,7 +1,7 @@
 # AI Business Analyst
 Read-only audit of B2B supplier contracts, invoices and outgoing payments.
 
-**Checkpoint 0.6.0 — stage 11:** working React/TypeScript user interface over FastAPI, verified with real Chromium and the built frontend; upload, manual review, report, sources, document search, offline assistant, metrics. Real MCP protocol previously verified. Actual LangGraph, PostgreSQL and live LLM/embeddings remain separate gates. This is NOT yet a live language-model assistant.
+**Checkpoint 0.7.0 — stage 12:** verified real PostgreSQL 17.12 + pgvector 0.8.0, actual LangGraph 1.0.10, real MCP protocol and React/TypeScript web workflow. Database and graph can be used together. Python dependencies (including optional groups) and npm packages are locked. Live LLM/embeddings remain gated. This is NOT yet a live language-model assistant.
 
 ## Quick start: real calculation without database or paid API
 Requires Python 3.12. No third-party packages needed for the domain example.
@@ -21,14 +21,14 @@ Expected results of the public example as of 2026-12-28 (RUB):
 These are supplied-data classifications, not total losses.
 
 ## HTTP service (local only)
-Install declared dependencies using uv (or use a pre-installed Python 3.12 environment with FastAPI, Uvicorn, Pydantic, pypdf, openpyxl, python-multipart and HTTPX). Version resolution requires access to a legitimate package index; the full lock could not be generated in the verification environment.
+Install locked dependencies using Python 3.12 and uv (verified with uv 0.13.15). The committed uv.lock fixes direct and transitive dependencies and includes package hashes. Access to a legitimate package index is required on a fresh install.
 
 ```bash
 cd backend
-uv sync --group dev
-uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+uv sync --locked --group dev
+uv run --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8000
 # separate terminal, same directory:
-uv run python -m unittest discover -s tests -v
+uv run --no-sync python -m unittest discover -s tests -v
 ```
 
 Open http://127.0.0.1:8000/docs. The offline service uses **volatile in-memory storage** (restart loses everything). No fallback from PostgreSQL in DB-required mode.
@@ -47,7 +47,7 @@ npm ci
 npm run build
 npm test -- --maxWorkers=2
 # In a second terminal, from backend:
-uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+uv run --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 Build before starting FastAPI (restart it after a new initial build). For hot
 development use `npm run dev` at http://127.0.0.1:5173/; its fixed same-origin
@@ -75,15 +75,15 @@ Node packages are locked in package-lock.json; no node_modules is distributed.
 6. Inspect process metrics. Reopen an existing revision by its UUID after
    reloading, if backend still has it. Current chat history is browser memory
    scoped to the selected report; refreshing loses it. No localStorage or
-   external analytics. Memory backend loses all datasets on restart.
+   external analytics. Memory backend loses all datasets on restart; PostgreSQL retains sealed revisions and reports. Assistant traces/replay keys still expire with the process.
 
 ### Frontend checks
 ```bash
 # Build first; ports 8000 and 4173 must be free.
-python frontend/tests/smoke_http.py
-python -m pip install playwright==1.62.0
-python -m playwright install chromium
-python frontend/tests/e2e.py
+(cd backend && uv sync --locked --group dev --group browser)
+backend/.venv/bin/python frontend/tests/smoke_http.py
+backend/.venv/bin/python -m playwright install chromium
+backend/.venv/bin/python frontend/tests/e2e.py
 ```
 Run these from repo root using the backend Python environment. Optional
 CHROMIUM_EXECUTABLE selects a locally installed Chromium executable.
@@ -97,7 +97,7 @@ dependencies and tests the actual Chromium workflow.
 Use Swagger UI or run the self-contained public demo HTTP test (no paid API):
 ```bash
 cd backend
-uv run python -m unittest tests.test_import_api.APITests.test_complete_workflow -v
+uv run --no-sync python -m unittest tests.test_import_api.APITests.test_complete_workflow -v
 ```
 
 1. POST /api/v1/datasets with JSON name; save dataset ID.
@@ -123,7 +123,7 @@ cd backend
 python -m tests.eval_retrieval
 python -m unittest tests.test_retrieval -v
 ```
-The public development eval compares raw questions with a deliberately explicit term-query expansion. Not a holdout or LLM quality metric. The default app disables semantic indexing/search and proposal generation (503). A test-only provider can be injected for deterministic control-flow tests; vectors in this case are token hashes, not learned embeddings. The actual OpenAI HTTP adapter is implemented and verified only against MockTransport. Live provider activation is explicitly gated until owner authorization and persistent budget control. No environment variable can silently enable network calls. The new PostgreSQL schema (migration 0003) stores chunk vectors; real execution still requires the Docker/DB gate.
+The public development eval compares raw questions with a deliberately explicit term-query expansion. Not a holdout or LLM quality metric. The default app disables semantic indexing/search and proposal generation (503). A test-only provider can be injected for deterministic control-flow tests; vectors in this case are token hashes, not learned embeddings. The actual OpenAI HTTP adapter is implemented and verified only against MockTransport. Live provider activation is explicitly gated until owner authorization and persistent budget control. No environment variable can silently enable network calls. The PostgreSQL schema (migration 0003) stores chunk vectors. Stage 12 verified actual pgvector cosine ranking against independent Python cosine using test vectors, including cache reload and scoped search. This does not validate learned embedding relevance.
 
 ## Report assistant (stage 09)
 After a revision is sealed and a report is generated, use the selected report ID in Swagger UI:
@@ -137,11 +137,11 @@ Response includes report/revision IDs, as-of date, state, reason code, server-re
 Default planner_mode=offline_rules is limited pattern-based routing, NOT an LLM. Engine=reference executes plan/tool/validate nodes without LangGraph. Optional graph integration:
 ```bash
 cd backend
-uv sync --extra graph --group dev
-ASSISTANT_ENGINE=langgraph uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
-uv run python -m unittest tests.test_assistant.WorkflowTests.test_actual_langgraph_parity -v
+uv sync --locked --extra graph --group dev
+ASSISTANT_ENGINE=langgraph uv run --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8000
+uv run --no-sync python -m unittest tests.test_assistant.WorkflowTests.test_actual_langgraph_parity tests.test_langgraph_integration -v
 ```
-If LangGraph is explicitly requested while missing, startup fails; no silent emulation. The genuine adapter is implemented against documented StateGraph API and has a CI parity job, but execution not verified here. Live planner injection is rejected until owner consent and durable budget control.
+If LangGraph is explicitly requested while missing, startup fails; no silent emulation. The genuine StateGraph adapter has been executed with LangGraph 1.0.10: parity, guardrail branches, invalid fact correction, loop bounds, timeout and document injection. Ambient LangSmith tracing is explicitly disabled for graph calls; the test checks the effective tracing context. Live planner injection is rejected until owner consent and durable budget control.
 
 ```bash
 cd backend
@@ -156,15 +156,15 @@ MCP provides a standard interface for an external client to discover/call the **
 
 ```bash
 cd backend
-uv sync --extra mcp --group dev
-uv run --extra mcp uvicorn app.main:app --host 127.0.0.1 --port 8000
+uv sync --locked --extra mcp --group dev
+uv run --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8000
 ```
 
 Create a report using the upload-to-report steps above. In another terminal, in backend:
 
 ```bash
-uv run --extra mcp python -m app.mcp_adapter.client --report-id "$REPORT_ID" --invoice-id I-002
-uv run --extra mcp python -m unittest tests.test_mcp_adapter -v
+uv run --no-sync python -m app.mcp_adapter.client --report-id "$REPORT_ID" --invoice-id I-002
+uv run --no-sync python -m unittest tests.test_mcp_adapter -v
 curl http://127.0.0.1:8000/api/v1/metrics
 ```
 
@@ -188,7 +188,20 @@ curl http://127.0.0.1:8000/health/ready
 docker compose logs migrate backend
 ```
 
-Postgres + pgvector, a one-shot Alembic migration service (extension + business schema) and backend. DB port is not published; backend only loopback. Health reports DB ready only if connection, extension and migration revision pass. Image tag/architecture, actual driver and migration execution must be verified on an environment with Docker and network access. No production auth, do not expose services to network. No frontend container yet. Do not delete volume unless you understand it removes local DB data.
+Postgres + pgvector, a one-shot Alembic migration service (extension + business schema) and backend. DB port is not published; backend only loopback. Health reports DB ready only if connection, extension and migration revision pass. The native PostgreSQL 17.12/pgvector 0.8.0 verification passed all three migrations and SQL integration tests; the pinned Compose image uses PostgreSQL 16/pgvector 0.8.1 and must still be tested with Docker and on Mac. Compose selects the real LangGraph engine by default (offline planner); set ASSISTANT_ENGINE=reference to use the lightweight alternative. No production auth, do not expose services to network. No frontend container yet. Do not delete volume unless you understand it removes local DB data.
+
+## Real database integration tests
+
+Run only against a disposable database with pgvector installed, not a customer database. The tests create persistent synthetic records. Set POSTGRES_HOST, POSTGRES_PORT, POSTGRES_USER, POSTGRES_PASSWORD and POSTGRES_DB for that database, then:
+
+```bash
+cd backend
+uv sync --locked --all-extras --group dev
+uv run --no-sync alembic upgrade head
+RUN_POSTGRES_INTEGRATION=1 uv run --no-sync python -m unittest tests.test_postgres_integration -v
+```
+
+The test suite verifies actual SQL, persisted source/report retrieval, rollback, concurrent import, scoped cosine search and an actual graph against the persisted report. Neither test requests a live LLM.
 
 ## Architecture
 ```text
@@ -201,7 +214,7 @@ domain = typed immutable data + reconciliation + lossless serialization
 - backend/app/domain/reconcile.py: stable deduplication, allocation, due dates, anomaly rules and accounting invariants.
 - backend/app/domain/serialize.py: money as JSON strings and unknown values as null.
 - backend/app/main.py: FastAPI app factory, truthful liveness/readiness and config.
-- backend/alembic/: extension baseline + business schema (both await actual DB run).
+- backend/alembic/: extension baseline + business/retrieval schema (all three migrations executed on native PostgreSQL).
 - backend/app/ingestion/: bounded parsers, immutable bytes and page/row source IDs.
 - backend/app/assistant/: typed tool facade, bounded workflow, optional graph runner, fact registry, rendering and local trace registry.
 - backend/app/retrieval/: deterministic chunks, scoped lexical search, provider interface, vector index adapters.
@@ -215,4 +228,4 @@ domain = typed immutable data + reconciliation + lossless serialization
 No LLM in finance, no float arithmetic for money, no auto-confirmation of unknown terms, no lost source lineage on deduplication. Absence of a payment link does not imply proof of debt. An assistant is read-only; provider access is postponed. This project handles only synthetic data until privacy, auth and hostile file processing are addressed.
 
 ## Verification and next work
-See [status](docs/status.md) for actual results and limitations. See [Stage 07](docs/status-stage07.md) for the upload-to-report checkpoint. See [Stage 08](docs/status-stage08.md) for retrieval checkpoint and its public eval. See [Stage 09](docs/status-stage09.md) for assistant checkpoint. See [Stage 10](docs/status-stage10.md) for verified MCP and metrics and [Stage 11](docs/status-stage11.md) for the frontend. Next: live provider budget gate and real DB/framework integration. Do not claim the PostgreSQL gate passed until its integration tests run against a real service.
+See [status](docs/status.md) for actual results and limitations. See [Stage 07](docs/status-stage07.md) for the upload-to-report checkpoint. See [Stage 08](docs/status-stage08.md) for retrieval checkpoint and its public eval. See [Stage 09](docs/status-stage09.md) for assistant checkpoint. See [Stage 10](docs/status-stage10.md) for verified MCP and metrics and [Stage 11](docs/status-stage11.md) for the frontend. See [Stage 12](docs/status-stage12.md) for native PostgreSQL, pgvector, real LangGraph and dependency locking. Next: durable budget authorization and provider integration; no paid requests without explicit consent.
