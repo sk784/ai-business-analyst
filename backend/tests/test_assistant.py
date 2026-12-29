@@ -295,6 +295,11 @@ class AssistantHTTPTests(unittest.IsolatedAsyncioTestCase):
                 response=await task
             self.assertEqual(response.status_code,200)
             self.assertEqual(response.json()["answer_status"],"ANSWERED")
+            metrics=(await c.get("/api/v1/metrics")).json()
+            self.assertEqual(metrics["assistant"]["count"],1)
+            self.assertEqual(metrics["assistant"]["busy_rejections"],1)
+            self.assertEqual(metrics["assistant"]["statuses"]["ANSWERED"],1)
+            self.assertEqual(metrics["tools"]["get_audit_summary"]["count"],1)
 
     async def test_actual_report_tools_and_assistant_idempotency(self):
         app=create_app(Settings())
@@ -330,6 +335,18 @@ class AssistantHTTPTests(unittest.IsolatedAsyncioTestCase):
                     e=await c.get(f"/api/v1/revisions/{report['revision_id']}/evidence/{eid}")
                     self.assertEqual(e.status_code,200)
             self.assertEqual((await c.get(url)).json(),report)
+            response=await c.get("/api/v1/metrics")
+            self.assertEqual(response.status_code,200)
+            metrics=response.json()
+            self.assertEqual(metrics["assistant"]["count"],1)
+            self.assertEqual(metrics["assistant"]["replays"],1)
+            self.assertEqual(metrics["assistant"]["statuses"]["ANSWERED"],1)
+            self.assertEqual(metrics["tools"]["reconcile_invoice"]["count"],3)
+            self.assertEqual(metrics["tools"]["reconcile_invoice"]["errors"],1)
+            self.assertEqual(metrics["tools"]["search_contract_terms"]["count"],1)
+            self.assertFalse(metrics["live_model_enabled"])
+            self.assertNotIn(question["question"],response.text)
+            self.assertNotIn(report["id"],response.text)
 
     async def test_live_planner_gate(self):
         class Live:

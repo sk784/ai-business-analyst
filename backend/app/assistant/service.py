@@ -8,6 +8,7 @@ from app.application.revisions import ServiceError,missing
 from .planner import OfflinePlanner
 from .tools import ToolsFacade
 from .workflow import Workflow
+from app.observability.metrics import MetricsRegistry
 
 MAX_RUNS=100
 
@@ -20,13 +21,14 @@ class AssistantService:
         self.retrieval=retrieval
         self.planner=planner or OfflinePlanner()
         self.workflow=Workflow(engine)
+        self.metrics=MetricsRegistry()
         self._lock=asyncio.Lock()
         # No unbounded history or raw questions in trace endpoints.
         self._runs=OrderedDict()
         self._keys={}
 
     async def tools(self,report_id,name,args):
-        facade=await ToolsFacade.from_report(self.repository,self.retrieval,report_id,uuid4())
+        facade=await ToolsFacade.from_report(self.repository,self.retrieval,report_id,uuid4(),self.metrics)
         blocks=await facade.call(name,args)
         return {**facade.metadata,"tool":name,"blocks":[b.json() for b in blocks]}
 
@@ -37,6 +39,7 @@ class AssistantService:
         if key is not None and (not key.strip() or len(key)>120):
             raise ServiceError("KEY_INVALID","Некорректный Idempotency-Key",422)
         if self._lock.locked():
+            self.metrics.busy()
             raise ServiceError("ASSISTANT_BUSY","Один запрос ассистента уже выполняется",429)
         # On a single event loop the unlocked acquisition does not yield before taking the lock.
         async with self._lock:
@@ -47,9 +50,11 @@ class AssistantService:
                 run_id,old=self._keys[scope]
                 if old!=fingerprint:
                     raise ServiceError("IDEMPOTENCY_CONFLICT","Ключ уже использован с другим вопросом",409)
+                self.metrics.replay()
                 return deepcopy(self._runs[run_id][1]),False
-            facade=await ToolsFacade.from_report(self.repository,self.retrieval,report_id,uuid4())
+            facade=await ToolsFacade.from_report(self.repository,self.retrieval,report_id,uuid4(),self.metrics)
             response=await self.workflow.run(facade,self.planner,question)
+            self.metrics.record_run(response["answer_status"],response["metrics"]["duration_ms"])
             run_id=facade.run_id
             self._runs[run_id]=(report_id,deepcopy(response),scope if key is not None else None)
             if key is not None:

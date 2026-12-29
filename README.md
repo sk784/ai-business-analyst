@@ -1,7 +1,7 @@
 # AI Business Analyst
 Read-only audit of B2B supplier contracts, invoices and outgoing payments.
 
-**Checkpoint 0.4.0 — stage 09:** working report-bound read-only tools, structured fact selection, bounded workflow, deterministic Russian rendering, offline rules planner, and real HTTP assistant endpoint. Optional actual LangGraph adapter provided, execution pending dependency. Live LLM/embedding and PostgreSQL gates remain open. This is NOT a live language-model assistant yet.
+**Checkpoint 0.5.0 — stage 10:** report-bound assistant with a real MCP stdio server and SDK client over the same local FastAPI service; bounded process-local metrics. Offline rules planner. Real MCP protocol tested; actual LangGraph, PostgreSQL and live LLM/embeddings remain separate gates. This is NOT yet a live language-model assistant.
 
 ## Quick start: real calculation without database or paid API
 Requires Python 3.12. No third-party packages needed for the domain example.
@@ -90,6 +90,34 @@ python -m unittest tests.test_assistant -v
 ```
 Public development eval checks status and evidence coverage on 25 questions; not full semantic answer correctness or real LLM evaluation. Amounts tested separately in domain/tool tests.
 
+## MCP tool server and metrics (stage 10)
+
+MCP provides a standard interface for an external client to discover/call the **same five read-only tools**. It is not a model, and does not call a model. Install the optional official Python SDK:
+
+```bash
+cd backend
+uv sync --extra mcp --group dev
+uv run --extra mcp uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Create a report using the upload-to-report steps above. In another terminal, in backend:
+
+```bash
+uv run --extra mcp python -m app.mcp_adapter.client --report-id "$REPORT_ID" --invoice-id I-002
+uv run --extra mcp python -m unittest tests.test_mcp_adapter -v
+curl http://127.0.0.1:8000/api/v1/metrics
+```
+
+Set REPORT_ID to the actual UUID returned by POST /reports. The SDK client launches the real stdio server, initializes MCP, lists the tools and requests summary + optional invoice. For an external MCP host, use the launch command (adjust the actual absolute backend path, executable and UUID):
+
+```bash
+uv --directory /absolute/project/backend run --extra mcp python -m app.mcp_adapter.server --report-id "$REPORT_ID" --port 8000
+```
+
+The host must launch this as a stdio subprocess, not use an HTTP MCP endpoint. Tool calls cannot change the operator's selected report or backend host. Every successful result includes report/revision IDs, as-of date, fact blocks and evidence IDs. Bridge checks envelope, scope and immutable report metadata; validates args, caps response to 96,000 bytes, sets a 10-second deadline and rejects concurrent calls. This is a local trusted-host boundary, not login/auth or tenant isolation. Both processes use local loopback; do not connect private corporate material to arbitrary MCP hosts that could send it to their own cloud model. Do not run a public endpoint.
+
+Metrics: GET /api/v1/metrics aggregates per-process tool call counts/errors/latency and assistant completed statuses, busy rejections and replay counts. Nearest-rank p50/p95 are calculated on the most recent 128 samples per series (null if no samples). Requests rejected before entering the facade are not tool calls. The metrics are not network-wide, persisted, billing figures or a production monitoring platform; no questions, report IDs or document contents are included.
+
 ## Docker Compose / PostgreSQL (configuration awaits execution)
 ```bash
 cp .env.example .env
@@ -127,4 +155,4 @@ domain = typed immutable data + reconciliation + lossless serialization
 No LLM in finance, no float arithmetic for money, no auto-confirmation of unknown terms, no lost source lineage on deduplication. Absence of a payment link does not imply proof of debt. An assistant is read-only; provider access is postponed. This project handles only synthetic data until privacy, auth and hostile file processing are addressed.
 
 ## Verification and next work
-See [status](docs/status.md) for actual results and limitations. See [Stage 07](docs/status-stage07.md) for the upload-to-report checkpoint. See [Stage 08](docs/status-stage08.md) for retrieval checkpoint and its public eval. See [Stage 09](docs/status-stage09.md) for assistant checkpoint. Next: live provider budget gate, real DB/framework integration, MCP and frontend. Do not claim the PostgreSQL gate passed until its integration tests run against a real service.
+See [status](docs/status.md) for actual results and limitations. See [Stage 07](docs/status-stage07.md) for the upload-to-report checkpoint. See [Stage 08](docs/status-stage08.md) for retrieval checkpoint and its public eval. See [Stage 09](docs/status-stage09.md) for assistant checkpoint. See [Stage 10](docs/status-stage10.md) for verified MCP and metrics. Next: frontend, live provider budget gate, and real DB/framework integration. Do not claim the PostgreSQL gate passed until its integration tests run against a real service.

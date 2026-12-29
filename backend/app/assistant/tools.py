@@ -3,6 +3,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from copy import deepcopy
 from uuid import UUID, uuid5
+from time import monotonic
 
 from pydantic import ValidationError
 
@@ -31,7 +32,7 @@ class FactBlock:
 
 
 class ToolsFacade:
-    def __init__(self, report, revision, retrieval, run_id: UUID):
+    def __init__(self, report, revision, retrieval, run_id: UUID, metrics=None):
         if report.revision_id!=revision.id or revision.state!="SEALED":
             raise ServiceError("REPORT_SCOPE_INVALID","Несогласованный контекст отчёта",409)
         result=report.result
@@ -42,6 +43,7 @@ class ToolsFacade:
         self.revision=revision
         self.retrieval=retrieval
         self.run_id=run_id
+        self.metrics=metrics
         self._counter=0
         self.result=result
         self._evidence={e.id:e for e in revision.source.evidence}
@@ -51,10 +53,10 @@ class ToolsFacade:
         self._suppliers={c.supplier_id for c in self._contracts.values()} | {i.supplier_id for i in self._invoices.values()} | {p.supplier_id for p in self._payments.values() if p.supplier_id}
 
     @classmethod
-    async def from_report(cls, repository, retrieval, report_id, run_id):
+    async def from_report(cls, repository, retrieval, report_id, run_id, metrics=None):
         report=await repository.get_report(report_id)
         rev=await repository.get_revision(report.revision_id)
-        return cls(report,rev,retrieval,run_id)
+        return cls(report,rev,retrieval,run_id,metrics)
 
     @property
     def metadata(self):
@@ -124,6 +126,17 @@ class ToolsFacade:
         return result
 
     async def call(self,name,arguments):
+        started=monotonic()
+        failed=True
+        try:
+            blocks=await self._call(name,arguments)
+            failed=False
+            return blocks
+        finally:
+            if self.metrics is not None:
+                self.metrics.record_tool(name,(monotonic()-started)*1000,failed)
+
+    async def _call(self,name,arguments):
         schema=ARGUMENTS.get(name)
         if schema is None:
             raise ServiceError("TOOL_NOT_ALLOWED","Инструмент не разрешён",422)

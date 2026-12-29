@@ -58,7 +58,7 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
 
     service = FastAPI(
         title="AI Business Analyst",
-        version="0.4.0",
+        version="0.5.0",
         description="Document import, scoped retrieval, manual confirmation and deterministic audit.",
         lifespan=lifespan,
     )
@@ -122,11 +122,17 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
             )
         return {"status": "ready", "mode": "database_required", "database": "ready"}
 
+    @service.get("/api/v1/metrics")
+    async def metrics():
+        return service.state.assistant.metrics.snapshot()
+
     @service.get("/api/v1/config")
     async def config():
         return {
             "version": service.version,
-            "stage": "assistant_tools",
+            "stage": "mcp_tools",
+            "mcp_transport": "stdio_local_optional",
+            "metrics_available": True,
             "assistant_available": True,
             "assistant_mode": service.state.assistant.planner.mode,
             "assistant_engine": service.state.assistant.workflow.engine,
