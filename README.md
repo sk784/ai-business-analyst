@@ -1,7 +1,31 @@
 # AI Business Analyst
 Read-only audit of B2B supplier contracts, invoices and outgoing payments.
 
-**Checkpoint 0.10.0 — stage 15:** quality gates, scoped local-model routing, and explicit hybrid PDF retrieval. Offline remains the default; paid APIs remain disabled. See [stage 15 results](docs/status-stage15.md) and [ADR-011](docs/adr/ADR-011-quality-gates-hybrid.md).
+**Checkpoint 0.10.0 — stage 16 (stage 15 runtime):** quality gates, scoped local-model routing, and explicit hybrid PDF retrieval. Offline remains the default; paid APIs remain disabled. See [stage 15 results](docs/status-stage15.md) and [ADR-011](docs/adr/ADR-011-quality-gates-hybrid.md).
+
+## Overview
+
+AI Business Analyst connects supplier invoices, bank payments and contracts
+to explain balances and discrepancies with inspectable sources. The LLM
+chooses constrained tools; it does not calculate money. This is a synthetic,
+read-only portfolio prototype, **not a production financial or legal service**.
+
+- [Free Mac/Linux demo and 8 GB setup](docs/mac-quickstart.md)
+- [Portfolio walkthrough and GitHub publication checklist](docs/portfolio.md)
+- [Architecture](docs/architecture.md) · [ADRs](docs/adr/) · [Interview notes](docs/interview-notes.md)
+- [Measured stage 15 quality results](docs/status-stage15.md)
+- [Stage 16 validation and release readiness](docs/status-stage16.md)
+
+From the delivered ZIP, run:
+```bash
+./scripts/demo.sh doctor
+./scripts/demo.sh setup
+./scripts/demo.sh run
+```
+Open http://127.0.0.1:8000/. This is the free offline demo, no API key or
+LLM inference; setup downloads locked dependencies. Run only on loopback.
+
+![Financial report, prior stage 11 browser run on synthetic data](docs/screenshots/03-report.png)
 
 ## Quick start: real calculation without database or paid API
 Requires Python 3.12. No third-party packages needed for the domain example.
@@ -268,7 +292,7 @@ domain = typed immutable data + reconciliation + lossless serialization
 No LLM in finance, no float arithmetic for money, no auto-confirmation of unknown terms, no lost source lineage on deduplication. Absence of a payment link does not imply proof of debt. An assistant is read-only; cloud provider access is postponed. Stage 14 local inference is explicit and loopback-only. This project handles only synthetic data until privacy, auth and hostile file processing are addressed.
 
 ## Verification and next work
-See [status](docs/status.md) for actual results and limitations. See [Stage 07](docs/status-stage07.md) for the upload-to-report checkpoint. See [Stage 08](docs/status-stage08.md) for retrieval checkpoint and its public eval. See [Stage 09](docs/status-stage09.md) for assistant checkpoint. See [Stage 10](docs/status-stage10.md) for verified MCP and metrics and [Stage 11](docs/status-stage11.md) for the frontend. See [Stage 12](docs/status-stage12.md) for native PostgreSQL, pgvector, real LangGraph and dependency locking. See [Stage 13](docs/status-stage13.md) for durable simulation-only accounting, zero-spend gate, mock transport and budget UI. See [Stage 14](docs/status-stage14.md) and [observed local evaluation](docs/eval-results/stage14-local.json) for real local inference. Next: verify Mac hardware, expand evals and prepare the public portfolio/demo. Paid providers remain disabled.
+See [status](docs/status.md) for actual results and limitations. See [Stage 07](docs/status-stage07.md) for the upload-to-report checkpoint. See [Stage 08](docs/status-stage08.md) for retrieval checkpoint and its public eval. See [Stage 09](docs/status-stage09.md) for assistant checkpoint. See [Stage 10](docs/status-stage10.md) for verified MCP and metrics and [Stage 11](docs/status-stage11.md) for the frontend. See [Stage 12](docs/status-stage12.md) for native PostgreSQL, pgvector, real LangGraph and dependency locking. See [Stage 13](docs/status-stage13.md) for durable simulation-only accounting, zero-spend gate, mock transport and budget UI. See [Stage 14](docs/status-stage14.md) and [observed local evaluation](docs/eval-results/stage14-local.json) for real local inference. Stage 16: new synthetic validation, launch guide and public-repo preparation; see docs/status-stage16.md. Next: verify actual Mac hardware and hosted CI, then publish. Paid providers remain disabled.
 
 
 ## Stage 14: local AI — no paid APIs
