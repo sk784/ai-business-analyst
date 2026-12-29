@@ -57,7 +57,7 @@ async def exercise():
             r=await c.request(method,"/api/v1"+path,**kw)
             assert r.is_success,(r.status_code,r.text)
             return r.json()
-        cfg=await call("GET","/config");assert cfg["version"]=="0.8.0" and not cfg["live_llm_available"]
+        cfg=await call("GET","/config");assert cfg["version"]=="0.9.0" and not cfg["live_llm_available"]
         dataset=await call("POST","/datasets",json={"name":"Stage 11 browser assets smoke"})
         files=[("invoices_file",("invoices.xlsx",assets["invoices.xlsx"])),("payments_file",("payments.xlsx",assets["payments.xlsx"]))]+[("contracts",(name,value)) for name,value in assets.items() if name.endswith(".pdf")]
         rev=await call("POST",f"/datasets/{dataset['id']}/revisions",files=files)

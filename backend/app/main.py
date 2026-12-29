@@ -23,7 +23,7 @@ from app.ingestion.models import ImportIssue
 from app.db.memory import MemoryRepository
 from app.db.postgres import PostgresRepository
 
-SCHEMA_REVISION = "0004_ai_budget"
+SCHEMA_REVISION = "0005_local_vectors"
 DbProbe = Callable[[Settings], Awaitable[None]]
 
 
@@ -60,7 +60,7 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
 
     service = FastAPI(
         title="AI Business Analyst",
-        version="0.8.0",
+        version="0.9.0",
         description="Document import, scoped retrieval, manual confirmation and deterministic audit.",
         lifespan=lifespan,
     )
@@ -68,13 +68,23 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
     service.state.repository = repository if repository is not None else (
         PostgresRepository(active_settings) if active_settings.db_required else MemoryRepository()
     )
-    # Live embedding calls are deliberately not enabled by environment flags yet.
-    # Providers can be injected for deterministic tests; budget guard precedes live wiring.
-    if embedding_provider is not None and embedding_provider.mode != "test_fixture":
+    from app.ai.local import LocalPlanner, LocalEmbeddingProvider, EMBED_DIM
+    if active_settings.local_embeddings:
+        if embedding_provider is not None and type(embedding_provider) is not LocalEmbeddingProvider:
+            raise ValueError("Local mode requires the local provider")
+        embedding_provider = embedding_provider or LocalEmbeddingProvider()
+    elif embedding_provider is not None and embedding_provider.mode != "test_fixture":
         raise ValueError("Live embedding provider requires the authorization/budget gate")
+    if active_settings.local_planner:
+        if assistant_planner is not None and type(assistant_planner) is not LocalPlanner:
+            raise ValueError("Local mode requires the local planner")
+        assistant_planner = assistant_planner or LocalPlanner()
+    elif type(assistant_planner) is LocalPlanner:
+        raise ValueError("Local planner requires explicit opt-in")
+    dimensions = EMBED_DIM if active_settings.local_embeddings else 1536
     if vector_store is None:
-        vector_store = PostgresVectorStore(service.state.repository) if isinstance(
-            service.state.repository,PostgresRepository) else MemoryVectorStore()
+        vector_store = PostgresVectorStore(service.state.repository, dimensions) if isinstance(
+            service.state.repository,PostgresRepository) else MemoryVectorStore(dimensions)
     service.state.retrieval = RetrievalService(vector_store,embedding_provider)
     service.state.assistant = AssistantService(service.state.repository,service.state.retrieval,active_settings.assistant_engine,assistant_planner)
     service.state.parse_slots = asyncio.Semaphore(2)
@@ -146,7 +156,7 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
     async def config():
         return {
             "version": service.version,
-            "stage": "budget_simulation_verified",
+            "stage": "local_inference",
             "web_available": web_available,
             "mcp_transport": "stdio_local_optional",
             "metrics_available": True,
@@ -154,13 +164,14 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
             "assistant_mode": service.state.assistant.planner.mode,
             "assistant_engine": service.state.assistant.workflow.engine,
             "live_llm_available": False,
+            "local_llm_enabled": active_settings.local_planner,
             "budget_mode": "simulation" if service.state.assistant.simulated else "closed",
             "live_spend_authorized": False,
             "lexical_search_available": True,
             "embeddings_mode": service.state.retrieval.embedding_mode,
             "semantic_search_available": service.state.retrieval.provider is not None,
             "proposal_available": False,
-            "ai_mode": "not_implemented",
+            "ai_mode": "local" if active_settings.local_planner else "not_implemented",
             "import_available": True,
             "reports_api_available": True,
             "storage": service.state.repository.mode,

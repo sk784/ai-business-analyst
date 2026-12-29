@@ -1,4 +1,5 @@
 """Read-only retrieval endpoints; indexing only writes derived vectors."""
+import asyncio
 from typing import Literal
 from uuid import UUID
 
@@ -33,7 +34,11 @@ async def search(revision_id: UUID, body: SearchBody, request: Request):
 @router.post("/revisions/{revision_id}/retrieval/index/{document_id}")
 async def index(revision_id: UUID,document_id: UUID,request: Request):
     rev=await request.app.state.repository.get_revision(revision_id)
-    return await request.app.state.retrieval.index_document(rev,document_id)
+    try:
+        async with asyncio.timeout(300):
+            return await request.app.state.retrieval.index_document(rev,document_id)
+    except asyncio.TimeoutError:
+        raise ServiceError("INDEX_TIMEOUT", "Истекло время индексации", 503) from None
 
 
 @router.post("/revisions/{revision_id}/contracts/{contract_id}/propose")

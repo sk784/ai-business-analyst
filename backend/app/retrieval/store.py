@@ -11,15 +11,16 @@ def cosine(a, b):
     return max(-1.0, min(1.0, value))
 
 
-def vector_literal(v):
+def vector_literal(v, dimensions=DIMENSIONS):
     # asyncpg sends a text parameter; PostgreSQL casts it to vector. No SQL concatenation.
-    return "[" + ",".join(str(x) for x in validated_vector(v)) + "]"
+    return "[" + ",".join(str(x) for x in validated_vector(v, dimensions)) + "]"
 
 
 class MemoryVectorStore:
     mode = "memory_exact_cosine"
 
-    def __init__(self):
+    def __init__(self, dimensions=DIMENSIONS):
+        self.dimensions = dimensions
         self._vectors = {}
         self._lock = asyncio.Lock()
 
@@ -28,7 +29,7 @@ class MemoryVectorStore:
             return {i for i in ids if (rid,model,i) in self._vectors}
 
     async def save(self, rid, model, pairs):
-        validated = {(rid,model,c.id):validated_vector(v) for c,v in pairs if c.revision_id==rid}
+        validated = {(rid,model,c.id):validated_vector(v, self.dimensions) for c,v in pairs if c.revision_id==rid}
         if len(validated) != len(pairs):
             raise ValueError("wrong revision or duplicate chunk")
         async with self._lock:
@@ -36,7 +37,7 @@ class MemoryVectorStore:
                 self._vectors.setdefault(key,val)
 
     async def rank(self, rid, model, ids, query, k):
-        query=validated_vector(query)
+        query=validated_vector(query, self.dimensions)
         async with self._lock:
             scores=[(i,cosine(query,self._vectors[(rid,model,i)]))
                     for i in ids if (rid,model,i) in self._vectors]
@@ -46,7 +47,8 @@ class MemoryVectorStore:
 class PostgresVectorStore:
     mode = "pgvector_exact_cosine"
 
-    def __init__(self, repository):
+    def __init__(self, repository, dimensions=DIMENSIONS):
+        self.dimensions = dimensions
         self.repository = repository
 
     async def existing(self, rid, model, ids):
@@ -55,14 +57,14 @@ class PostgresVectorStore:
         async with self.repository.connection() as c:
             rows=await c.fetch("""SELECT chunk_id FROM chunk_embeddings
                 WHERE revision_id=$1 AND embedding_model=$2 AND dimensions=$3
-                AND chunk_id=ANY($4::uuid[])""",rid,model,DIMENSIONS,list(ids))
+                AND chunk_id=ANY($4::uuid[])""",rid,model,self.dimensions,list(ids))
             return {r["chunk_id"] for r in rows}
 
     async def save(self,rid,model,pairs):
         if any(ch.revision_id!=rid for ch,_ in pairs):
             raise ValueError("wrong revision")
         # All vectors validated before a transaction is opened.
-        values=[(rid,ch.id,model,DIMENSIONS,vector_literal(v)) for ch,v in pairs]
+        values=[(rid,ch.id,model,self.dimensions,vector_literal(v, self.dimensions)) for ch,v in pairs]
         docs=[(rid,ch.id,ch.document_id,ch.evidence_id,ch.page,ch.ordinal,ch.start,ch.end,
                ch.text,ch.text_sha,CHUNKER_VERSION) for ch,_ in pairs]
         async with self.repository.connection() as c:
@@ -84,5 +86,5 @@ class PostgresVectorStore:
                 FROM chunk_embeddings WHERE revision_id=$1 AND embedding_model=$2 AND dimensions=$3
                 AND chunk_id=ANY($4::uuid[])
                 ORDER BY embedding <=> $5::text::vector,chunk_id LIMIT $6""",
-                rid,model,DIMENSIONS,list(ids),vector_literal(query),k)
+                rid,model,self.dimensions,list(ids),vector_literal(query, self.dimensions),k)
             return [(r["chunk_id"],max(-1.0,min(1.0,float(r["score"])))) for r in rows]

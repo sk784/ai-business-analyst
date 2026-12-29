@@ -70,10 +70,11 @@ export function AssistantView({
   return (
     <div className="page-layout">
       <div className="notice warn">
-        <strong>{mode === "budgeted_simulation" ? "Симуляция модели · без платных запросов" : "Режим offline_rules · без LLM"}</strong>
+        <strong>{mode === "budgeted_simulation" ? "Симуляция модели · без платных запросов" : mode === "local_llamacpp" ? "Локальная Qwen · без API-расходов" : "Режим offline_rules · без LLM"}</strong>
         <p>
           {mode === "budgeted_simulation"
             ? "Транспорт возвращает тестовые решения; реальные модели не вызываются. Проверяется бюджет и работа инструментов."
+            : mode === "local_llamacpp" ? "Локальная LLM выбирает разрешённые инструменты. Финансовые суммы рассчитывает Python; ответ может занять несколько минут."
             : "Ассистент распознаёт ограниченные типы вопросов и использует проверенные финансовые инструменты. Это не свободный чат с языковой моделью. Каждый запрос независим."}
         </p>
       </div>
@@ -134,6 +135,7 @@ export function AssistantView({
                   <p>
                     Режим: {a.planner_mode} / {a.engine} · запросов модели:{" "}
                     {a.metrics.model_requests ?? "неизвестно"} · {a.reason_code}
+                    {a.planner_mode === "local_llamacpp" && <> · токены: {a.metrics.input_tokens ?? "?"} вход / {a.metrics.output_tokens ?? "?"} выход</>}
                   </p>
                   {a.metrics.simulation && <p>
                     Симуляция: {a.metrics.simulation.calls} вызовов ·

@@ -30,7 +30,7 @@ class RetrievalService:
     def _provider(self):
         if self.provider is None:
             raise ServiceError("EMBEDDINGS_DISABLED","Семантическая модель не подключена; доступен lexical поиск",503)
-        if self.provider.dimensions != DIMENSIONS or not self.provider.model or len(self.provider.model)>160:
+        if self.provider.dimensions != getattr(self.store, "dimensions", DIMENSIONS) or self.provider.dimensions not in (1024, 1536) or not self.provider.model or len(self.provider.model)>160:
             raise ServiceError("EMBEDDING_CONFIG","Несовместимая модель embeddings",503)
         return self.provider
 
@@ -38,18 +38,20 @@ class RetrievalService:
     def model_key(self):
         # Prevent a deterministic fixture or provider from occupying a live model's cache.
         p = self._provider()
-        return f"{p.mode}:{p.model}:{CHUNKER_VERSION}:{DIMENSIONS}"
+        return f"{p.mode}:{p.model}:{CHUNKER_VERSION}:{p.dimensions}"
 
     async def _cpu(self, fn, *args):
         import anyio
         async with self._cpu_slots:
             return await anyio.to_thread.run_sync(fn,*args,abandon_on_cancel=False)
 
-    async def _embed(self, texts):
+    async def _embed(self, texts, query=False):
         async with self._provider_slots:
             try:
-                batch = await self._provider().embed(texts)
-                return validated_batch(batch,len(texts))
+                p = self._provider()
+                fn = getattr(p, "embed_query", p.embed) if query else p.embed
+                batch = await fn(texts)
+                return validated_batch(batch,len(texts),p.dimensions)
             except ServiceError:
                 raise
             except Exception:
@@ -75,8 +77,9 @@ class RetrievalService:
             calls=0
             known_tokens=0
             usage_complete=True
-            for offset in range(0,len(texts),MAX_BATCH):
-                batch_items=texts[offset:offset+MAX_BATCH]
+            for offset in range(0,len(texts),(1 if self.embedding_mode == "local_llamacpp" else MAX_BATCH)):
+                size = 1 if self.embedding_mode == "local_llamacpp" else MAX_BATCH
+                batch_items=texts[offset:offset+size]
                 batch=await self._embed([text for _,text in batch_items])
                 calls+=1
                 if batch.prompt_tokens is None:
@@ -88,7 +91,7 @@ class RetrievalService:
                 # Persist the complete missing set only after all batches succeeded.
                 await self.store.save(rev.id,key,[(c,vectors[c.text_sha]) for c in missing_chunks])
         return {"document_id":str(document_id),"revision_id":str(rev.id),"mode":self.embedding_mode,
-                "model":self.provider.model,"chunker_version":CHUNKER_VERSION,"dimensions":DIMENSIONS,
+                "model":self.provider.model,"chunker_version":CHUNKER_VERSION,"dimensions":self.provider.dimensions,
                 "chunks":len(chunks),"new_chunks":len(missing_chunks),"cached_chunks":len(existing),
                 "provider_calls":calls,"prompt_tokens":known_tokens if usage_complete else None,
                 "elapsed_ms":round((time.monotonic()-t)*1000,2)}
@@ -123,7 +126,7 @@ class RetrievalService:
             key=self.model_key
             if await self.store.existing(rev.id,key,ids)!=ids:
                 raise ServiceError("INDEX_REQUIRED","Сначала проиндексируйте все документы выбранной области",409)
-            batch=await self._embed([query])
+            batch=await self._embed([query],query=True)
             result["provider_calls"]=1
             result["prompt_tokens"]=batch.prompt_tokens
             by_id={c.id:c for c in chunks}

@@ -371,6 +371,7 @@ export default function App() {
         )}
         {page === "documents" && (
           <DocumentsView
+            semanticAvailable={config?.semantic_search_available}
             key={revision?.id ?? "none"}
             revision={revision}
             run={run}

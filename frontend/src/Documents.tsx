@@ -24,17 +24,21 @@ export function DocumentsView({
   busy,
   open,
   toImport,
+  semanticAvailable = false,
 }: {
   revision: Revision | null;
   run: Run;
   busy: boolean;
   open: OpenEvidence;
   toImport: () => void;
+  semanticAvailable?: boolean;
 }) {
   const [doc, setDoc] = useState<DocumentMeta | null>(null),
     [pages, setPages] = useState<EvidenceMeta[]>([]),
     [query, setQuery] = useState(""),
-    [search, setSearch] = useState<SearchResult | null>(null);
+    [search, setSearch] = useState<SearchResult | null>(null),
+    [mode, setMode] = useState<"lexical" | "semantic">("lexical"),
+    [indexed, setIndexed] = useState<Record<string, string>>({});
   if (!revision)
     return (
       <Empty
@@ -75,6 +79,11 @@ export function DocumentsView({
                 >
                   Посмотреть содержимое
                 </button>
+                {semanticAvailable && d.role === "CONTRACT" && <button className="btn secondary" disabled={busy}
+                  onClick={() => void run("Вычисляем локальные embeddings…", async () => {
+                    const result = await api.indexDocument(rid, d.id);
+                    setIndexed(old => ({...old, [d.id]: result.new_chunks + result.cached_chunks + " · " + result.dimensions + " изм."}));
+                  })}> {indexed[d.id] ? "Индекс: " + indexed[d.id] : "Индексировать"} </button>}
                 <a className="text-btn" href={download(rid, d.id)} download>
                   Скачать ↓
                 </a>
@@ -100,7 +109,7 @@ export function DocumentsView({
       )}
       <Panel
         title="Поиск по договорам"
-        subtitle="Лексический поиск по фрагментам PDF, без embeddings и генерации."
+        subtitle={semanticAvailable ? "Семантический поиск требует индексации всех договоров в выбранной области." : "Лексический поиск по фрагментам PDF, без embeddings и генерации."}
       >
         <form
           className="inline wrap"
@@ -108,13 +117,17 @@ export function DocumentsView({
             e.preventDefault();
             void run("Ищем фрагменты…", async () => {
               setSearch(null);
-              const s = await api.search(rid, query.trim());
+              const s = await api.search(rid, query.trim(), mode);
               if (s.revision_id !== rid)
                 throw new Error("Поиск вне текущей ревизии");
               setSearch(s);
             });
           }}
         >
+          {semanticAvailable && <select aria-label="Режим поиска" disabled={busy} value={mode}
+            onChange={e => {setMode(e.target.value === "semantic" ? "semantic" : "lexical"); setSearch(null);}}>
+            <option value="lexical">Лексический</option><option value="semantic">Семантический (локальный)</option>
+          </select>}
           <input
             aria-label="Поиск по договорам"
             className="grow"

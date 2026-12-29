@@ -83,6 +83,34 @@ class PostgresTests(unittest.IsolatedAsyncioTestCase):
             await fresh.search(other,"Срок оплаты C-002",mode="semantic")
         self.assertEqual(err.exception.code,"INDEX_REQUIRED")
 
+    async def test_pgvector_mixed_dimensions_and_constraints(self):
+        from tests.test_retrieval import FakeEmbeddingProvider
+        from app.retrieval.embeddings import EmbeddingBatch
+        from app.retrieval.store import PostgresVectorStore
+        from app.retrieval.service import RetrievalService
+        class Fixture1024:
+            mode = "test_fixture"
+            model = "fixture-1024"
+            dimensions = 1024
+            async def embed(self, texts):
+                return EmbeddingBatch(tuple(tuple([1.0] + [0.0]*1023) for _ in texts), None)
+        repo = PostgresRepository(replace(Settings.from_env(), db_required=True))
+        d = await repo.create_dataset("mixed-vectors-" + str(uuid4()))
+        rev, _ = await repo.import_revision(d.id, prepare_import(uuid4(), *inputs()), False, None)
+        doc = next(x for x in rev.source.documents if x.contract_hint == "C-002")
+        a = RetrievalService(PostgresVectorStore(repo), FakeEmbeddingProvider())
+        b = RetrievalService(PostgresVectorStore(repo, 1024), Fixture1024())
+        for service in (a,b):
+            self.assertEqual((await service.index_document(rev,doc.id))["new_chunks"], 2)
+            self.assertEqual(len((await service.search(rev,"Срок C-002", mode="semantic"))["hits"]), 2)
+        async with repo.connection() as c:
+            rows = await c.fetch("SELECT dimensions, vector_dims(embedding) AS actual FROM chunk_embeddings WHERE revision_id=$1", rev.id)
+            self.assertEqual(sorted((r["dimensions"],r["actual"]) for r in rows), [(1024,1024)]*2+[(1536,1536)]*2)
+            # SQL constraint rejects dimension metadata inconsistent with actual vector.
+            import asyncpg
+            with self.assertRaises(asyncpg.CheckViolationError):
+                await c.execute("UPDATE chunk_embeddings SET dimensions=1536 WHERE revision_id=$1 AND dimensions=1024", rev.id)
+
     @unittest.skipUnless(find_spec("langgraph"),"requires actual LangGraph")
     async def test_real_postgres_with_langgraph(self):
         settings=replace(Settings.from_env(),db_required=True,assistant_engine="langgraph")

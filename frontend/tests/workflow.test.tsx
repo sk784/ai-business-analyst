@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import App from "../src/App";
+import { DocumentsView } from "../src/Documents";
 import { api, ApiError } from "../src/api";
 import type {
   Contract,
@@ -185,7 +186,7 @@ beforeEach(() => {
   current = structuredClone(base);
   contract = { ...blank };
   mock.config.mockResolvedValue({
-    version: "0.8.0",
+    version: "0.9.0",
     storage: "memory_volatile",
     assistant_mode: "offline_rules",
     assistant_engine: "reference",
@@ -370,5 +371,28 @@ describe("React workflow (simulated API)", () => {
     click("Отправить →");
     await screen.findByText("Ответ относится к другому отчёту");
     expect(screen.queryByText("Запрещённые данные")).toBeNull();
+  });
+});
+
+describe("Local semantic search (simulated HTTP API)", () => {
+  it("exposes index and explicit semantic search only when enabled", async () => {
+    mock.indexDocument.mockResolvedValue({new_chunks: 2, cached_chunks: 0, dimensions: 1024});
+    mock.search.mockResolvedValue({revision_id: base.id, status: "FOUND", reason: null,
+      hits: [{chunk_id: "chunk-1", evidence_id: ev.id, file_name: doc.name, page: 2,
+        document_binding: "VERIFIED", text: "Условие оплаты", score: 0.8}],
+      mode: "semantic", elapsed_ms: 70});
+    const run = async <T,>(_msg: string, callback: () => Promise<T>) => callback();
+    const open = vi.fn();
+    render(<DocumentsView revision={base} run={run} busy={false} open={open} toImport={() => {}} semanticAvailable />);
+    click("Индексировать");
+    await screen.findByRole("button", {name: /Индекс: 2/});
+    expect(mock.indexDocument).toHaveBeenCalledWith(base.id, doc.id);
+    change("Режим поиска", "semantic");
+    change("Поиск по договорам", "Срок C-001");
+    click("Найти");
+    await screen.findByText("Условие оплаты");
+    expect(mock.search).toHaveBeenCalledWith(base.id, "Срок C-001", "semantic");
+    click("Источник 1 ↗");
+    expect(open).toHaveBeenCalledWith(ev.id);
   });
 });

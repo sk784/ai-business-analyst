@@ -17,11 +17,13 @@ class AssistantService:
     def __init__(self,repository,retrieval,engine="reference",planner=None):
         from app.ai.simulation import SimulatedPlanner
         from app.db.postgres import PostgresRepository
+        from app.ai.local import LocalPlanner
+        self.local = type(planner) is LocalPlanner
         self.simulated = type(planner) is SimulatedPlanner
         if self.simulated:
             if type(repository) is not PostgresRepository or repository.settings != planner.ledger.repo.settings:
                 raise ValueError("Simulation requires the same durable PostgreSQL database")
-        elif planner is not None and planner.mode!="test_fixture":
+        elif planner is not None and not self.local and planner.mode!="test_fixture":
             raise ValueError("Live planner requires explicit owner authorization; disabled")
         self.repository=repository
         self.retrieval=retrieval

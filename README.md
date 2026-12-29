@@ -1,7 +1,7 @@
 # AI Business Analyst
 Read-only audit of B2B supplier contracts, invoices and outgoing payments.
 
-**Checkpoint 0.8.0 — stage 13:** real PostgreSQL/pgvector, actual LangGraph and MCP, React/TypeScript web workflow, and a durable simulation-only AI budget with zero real spend. The local offline planner remains the runtime default. No live LLM or learned embeddings; no API key, paid request or live model switch is enabled.
+**Checkpoint 0.9.0 — stage 14:** opt-in local llama.cpp inference and learned embeddings, real PostgreSQL/pgvector, LangGraph, MCP and React/TypeScript. Offline remains the default; paid APIs remain disabled. Local CPU model quality and latency are experimental; see stage 14 verification.
 
 ## Quick start: real calculation without database or paid API
 Requires Python 3.12. No third-party packages needed for the domain example.
@@ -123,7 +123,7 @@ cd backend
 python -m tests.eval_retrieval
 python -m unittest tests.test_retrieval -v
 ```
-The public development eval compares raw questions with a deliberately explicit term-query expansion. Not a holdout or LLM quality metric. The default app disables semantic indexing/search and proposal generation (503). A test-only provider can be injected for deterministic control-flow tests; vectors in this case are token hashes, not learned embeddings. The OpenAI-shaped embedding HTTP adapter is now sealed to MockTransport at construction; the real transport cannot be selected. Live provider activation is explicitly gated until owner authorization and persistent budget control. No environment variable can silently enable network calls. The PostgreSQL schema (migration 0003) stores chunk vectors. Stage 12 verified actual pgvector cosine ranking against independent Python cosine using test vectors, including cache reload and scoped search. This does not validate learned embedding relevance.
+The public development eval compares raw questions with a deliberately explicit term-query expansion. Not a holdout or LLM quality metric. The default app disables semantic indexing/search and proposal generation (503). A test-only provider can be injected for deterministic control-flow tests; vectors in this case are token hashes, not learned embeddings. The OpenAI-shaped embedding HTTP adapter is now sealed to MockTransport at construction; the real transport cannot be selected. Live provider activation is explicitly gated until owner authorization and persistent budget control. No environment variable can enable a paid cloud provider; explicit stage 14 flags enable only fixed loopback model endpoints. The PostgreSQL schema (migration 0003, extended by 0005) stores chunk vectors. Stage 12 verified actual pgvector cosine ranking against independent Python cosine using test vectors, including cache reload and scoped search. This does not validate learned embedding relevance.
 
 ## Report assistant (stage 09)
 After a revision is sealed and a report is generated, use the selected report ID in Swagger UI:
@@ -265,7 +265,41 @@ domain = typed immutable data + reconciliation + lossless serialization
 - .github/workflows/ci.yml: proposed CI (not yet run on GitHub).
 
 ## Engineering boundaries
-No LLM in finance, no float arithmetic for money, no auto-confirmation of unknown terms, no lost source lineage on deduplication. Absence of a payment link does not imply proof of debt. An assistant is read-only; provider access is postponed. This project handles only synthetic data until privacy, auth and hostile file processing are addressed.
+No LLM in finance, no float arithmetic for money, no auto-confirmation of unknown terms, no lost source lineage on deduplication. Absence of a payment link does not imply proof of debt. An assistant is read-only; cloud provider access is postponed. Stage 14 local inference is explicit and loopback-only. This project handles only synthetic data until privacy, auth and hostile file processing are addressed.
 
 ## Verification and next work
-See [status](docs/status.md) for actual results and limitations. See [Stage 07](docs/status-stage07.md) for the upload-to-report checkpoint. See [Stage 08](docs/status-stage08.md) for retrieval checkpoint and its public eval. See [Stage 09](docs/status-stage09.md) for assistant checkpoint. See [Stage 10](docs/status-stage10.md) for verified MCP and metrics and [Stage 11](docs/status-stage11.md) for the frontend. See [Stage 12](docs/status-stage12.md) for native PostgreSQL, pgvector, real LangGraph and dependency locking. See [Stage 13](docs/status-stage13.md) for durable simulation-only accounting, zero-spend gate, mock transport and budget UI. Next: evaluate a small free local model (hardware/quality gate), prepare public portfolio/demo, and only consider live paid provider if explicitly authorized.
+See [status](docs/status.md) for actual results and limitations. See [Stage 07](docs/status-stage07.md) for the upload-to-report checkpoint. See [Stage 08](docs/status-stage08.md) for retrieval checkpoint and its public eval. See [Stage 09](docs/status-stage09.md) for assistant checkpoint. See [Stage 10](docs/status-stage10.md) for verified MCP and metrics and [Stage 11](docs/status-stage11.md) for the frontend. See [Stage 12](docs/status-stage12.md) for native PostgreSQL, pgvector, real LangGraph and dependency locking. See [Stage 13](docs/status-stage13.md) for durable simulation-only accounting, zero-spend gate, mock transport and budget UI. See [Stage 14](docs/status-stage14.md) and [observed local evaluation](docs/eval-results/stage14-local.json) for real local inference. Next: verify Mac hardware, expand evals and prepare the public portfolio/demo. Paid providers remain disabled.
+
+
+## Stage 14: local AI — no paid APIs
+
+The models are not bundled (about 2 GB of downloaded GGUF weights). Use three local terminals on an Apple Silicon Mac or compatible Linux x86_64. Check architecture with `uname -m`. The script pins the two model blobs and official llama.cpp release checksums.
+
+```bash
+# From repository root; run once (internet required)
+./scripts/local-models.sh setup
+
+# Terminal 1
+./scripts/local-models.sh chat
+
+# Terminal 2
+./scripts/local-models.sh embed
+
+# Terminal 3, after building frontend (npm ci && npm run build in frontend)
+cd backend
+uv sync --locked --all-extras --group dev
+LOCAL_PLANNER=true LOCAL_EMBEDDINGS=true ASSISTANT_ENGINE=langgraph \
+  uv run --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Open http://127.0.0.1:8000. This quick start uses volatile memory; to persist data, use native PostgreSQL with pgvector and the existing documented POSTGRES_* variables, run `uv run --no-sync alembic upgrade head`, then add `DB_REQUIRED=true`. Do not put the backend in Docker for these loopback model endpoints; host loopback inside a container isn't the Mac's loopback. Compose remains the offline default. Select Documents, index the contract PDFs, and choose semantic search. Assistant contract lookup still uses lexical search. To use only embeddings or only the planner, set just one flag. Stop model servers with Ctrl-C. No subscriptions or model APIs are called.
+
+The Linux CPU baseline was intentionally tested; Apple acceleration, memory and actual throughput on your Mac are not yet measured. Start with one model if memory is tight. `ABA_LOCAL_GPU_LAYERS=99 ./scripts/local-models.sh chat` requests optional acceleration (not verified). Intel Mac is not supported by the pinned prebuilt script; compile llama.cpp at the pinned release separately if needed. Avoid sensitive data and exposing the local servers; they have no authentication. Keep the paid gate closed. Local timeouts may take several minutes.
+
+```bash
+# Requires both loopback servers and a migrated disposable PostgreSQL instance:
+cd backend
+uv run --no-sync python -m tests.eval_local
+```
+
+Model cards / runtime: [Qwen3-1.7B](https://huggingface.co/Qwen/Qwen3-1.7B), [Qwen3-Embedding-0.6B](https://huggingface.co/Qwen/Qwen3-Embedding-0.6B), [llama.cpp server](https://github.com/ggml-org/llama.cpp/blob/b13800/tools/server/README.md). Both model families have Apache-2.0 licenses; llama.cpp MIT. The initial download is not inference or a paid API call.

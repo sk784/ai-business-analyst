@@ -40,12 +40,12 @@ def validated_vector(raw, dimensions=DIMENSIONS):
     return vector
 
 
-def validated_batch(batch: EmbeddingBatch, count: int):
+def validated_batch(batch: EmbeddingBatch, count: int, dimensions=DIMENSIONS):
     if len(batch.vectors) != count:
         raise ValueError("embedding batch cardinality mismatch")
     if batch.prompt_tokens is not None and (type(batch.prompt_tokens) is not int or batch.prompt_tokens < 0):
         raise ValueError("invalid usage")
-    return EmbeddingBatch(tuple(validated_vector(v) for v in batch.vectors), batch.prompt_tokens)
+    return EmbeddingBatch(tuple(validated_vector(v, dimensions) for v in batch.vectors), batch.prompt_tokens)
 
 
 class OpenAIEmbeddingProvider:

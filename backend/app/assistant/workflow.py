@@ -68,6 +68,8 @@ class Session:
                                 "input_tokens":None,"output_tokens":None,
                                 "estimated_cost_usd":"0.00" if self.planner.mode in ("offline_rules","test_fixture","budgeted_simulation") else None},
                      "tool_trace":deepcopy(self.trace)}
+        if self.planner.mode == "local_llamacpp":
+            self.answer["metrics"].update(self.planner.metrics(self.facade.run_id))
         return "end"
 
     def correction(self,reason):
@@ -84,7 +86,7 @@ class Session:
             return self.complete("ERROR","PLAN_LIMIT")
         self.model_turns+=1
         try:
-            raw=await asyncio.wait_for(self.planner.decide(self.view()),PLAN_TIMEOUT)
+            raw=await asyncio.wait_for(self.planner.decide(self.view()),145 if self.planner.mode == "local_llamacpp" else PLAN_TIMEOUT)
             # Do not allow arbitrary extra prose, numbers, evidence, report IDs or actions.
             self.decision=DECISION.validate_python(raw)
         except asyncio.TimeoutError:
@@ -95,7 +97,7 @@ class Session:
             # Only bounded public reason codes from our budget/transport boundary.
             safe={"MODEL_BUDGET_EXCEEDED","MODEL_BUDGET_BLOCKED","MODEL_REQUEST_DUPLICATE",
                   "MODEL_USAGE_UNKNOWN","MODEL_USAGE_OVERRUN","MODEL_RESPONSE_INVALID",
-                  "MODEL_CONTEXT_LIMIT","DATABASE_UNAVAILABLE"}
+                  "MODEL_CONTEXT_LIMIT","MODEL_LOCAL_UNAVAILABLE","DATABASE_UNAVAILABLE"}
             return self.complete("ERROR",exc.code if exc.code in safe else "PLANNER_ERROR")
         except Exception:
             return self.complete("ERROR","PLANNER_ERROR")
@@ -197,7 +199,7 @@ class Workflow:
     async def run(self,facade,planner,question):
         s=Session(facade,planner,question,self.engine)
         try:
-            async with asyncio.timeout(RUN_TIMEOUT):
+            async with asyncio.timeout(360 if planner.mode == "local_llamacpp" else RUN_TIMEOUT):
                 if self.graph is None:
                     return await reference_run(s)
                 # LangGraph pulls in LangSmith. Do not let ambient environment flags

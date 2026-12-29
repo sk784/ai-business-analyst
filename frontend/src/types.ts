@@ -193,6 +193,8 @@ export interface Answer {
     duration_ms: number;
     tool_calls: number;
     model_requests: number | null;
+    input_tokens?: number | null;
+    output_tokens?: number | null;
     estimated_cost_usd: string | null;
     simulation?: { calls: number; input_tokens: number; output_tokens: number; simulated_spent_usd: string; simulated_held_usd: string; usage_complete: boolean };
   };

@@ -90,3 +90,12 @@ Updated 2026-12-29, checkpoint 0.7.0. Distinguish verified local prototype from 
   parsing, accounting and integration with real LangGraph and SQL, not
   model reasoning quality or prices. App stays offline by default; no actual
   token charges. User's preference is zero paid spend.
+
+## Stage 14 — local inference (talking points)
+- What changes versus a rule-based assistant? A learned model chooses the next allowed action based on the question. It produces a schema-constrained integer, not unrestricted SQL, arguments or money. Python maps that integer to a typed tool call and verifies the scope. LangGraph manages the transitions; rendering is deterministic.
+- Why not ask LLM to calculate? Monetary rounding, cutoff dates and duplicate detection must be reproducible, unit tested, and explainable. Decimal + explicit domain rules remain the source of truth.
+- What is an embedding? A numeric representation of a text fragment; similar meanings tend to have similar vectors. Local Qwen3-Embedding provides 1024 values. pgvector sorts by cosine distance within the revision/document/model scope; rank is not proof of legal relevance. Index and query are model-version matched.
+- Why not HNSW? We have small bounded corpora; exact cosine is easier to verify. Approximate indexing needs scale benchmarks and recall measurements first.
+- How do you control costs? Local requests have zero paid API fee, but hardware/electricity/time are costs. Local runtime is explicit, fixed to loopback. Token counts and latency are observed. Real paid provider disabled; separate simulation tests budgeting.
+- Structured output vs native tool calling: constrained selection is our application-level tool calling approach; we did not use model-provider native function calling. It suits a tiny model and reduces generation latency. The tradeoff is a narrow action menu.
+- Observed evidence: public-dev quality results in stage14-local.json. Explain misses and irrelevant actions instead of calling three questions a production benchmark. Native Mac runtime not yet verified.
