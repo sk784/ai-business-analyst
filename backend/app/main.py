@@ -1,14 +1,22 @@
-"""FastAPI foundation. No financial upload/AI endpoints until their actual milestones."""
+"""FastAPI foundation with document import and immutable reporting."""
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 import asyncio
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException
+from uuid import UUID, uuid4
 from fastapi.responses import JSONResponse
 
 from app.config import Settings
+from app.api.revisions import BodyLimit, router
+from app.application.revisions import ServiceError
+from app.ingestion.models import ImportIssue
+from app.db.memory import MemoryRepository
+from app.db.postgres import PostgresRepository
 
-SCHEMA_REVISION = "0001_enable_vector"
+SCHEMA_REVISION = "0002_import_revisions"
 DbProbe = Callable[[Settings], Awaitable[None]]
 
 
@@ -36,7 +44,7 @@ async def probe_db(settings: Settings) -> None:
         await connection.close(timeout=2)
 
 
-def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db) -> FastAPI:
+def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, repository=None) -> FastAPI:
     active_settings = settings or Settings.from_env()
 
     @asynccontextmanager
@@ -45,10 +53,38 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db) -
 
     service = FastAPI(
         title="AI Business Analyst",
-        version="0.1.0",
-        description="Development checkpoint: infrastructure and pure financial core.",
+        version="0.2.0",
+        description="Document import, manual confirmation and deterministic audit.",
         lifespan=lifespan,
     )
+
+    service.state.repository = repository if repository is not None else (
+        PostgresRepository(active_settings) if active_settings.db_required else MemoryRepository()
+    )
+    service.state.parse_slots = asyncio.Semaphore(2)
+    service.add_middleware(BodyLimit)
+    service.include_router(router)
+
+    @service.exception_handler(ImportIssue)
+    @service.exception_handler(ServiceError)
+    async def application_error(request: Request, exc):
+        details = [exc.details] if isinstance(exc, ImportIssue) and exc.details else []
+        return JSONResponse(status_code=exc.status, content={"error": {
+            "code": exc.code, "message": exc.message, "details": details},
+            "request_id": str(uuid4())})
+
+    @service.exception_handler(RequestValidationError)
+    async def invalid_request(request: Request, exc):
+        return JSONResponse(status_code=422, content={"error": {
+            "code": "INVALID_REQUEST", "message": "Некорректные параметры запроса",
+            "details": [{"field": ".".join(str(x) for x in e["loc"]), "reason_code": e["type"]}
+                        for e in exc.errors()]}, "request_id": str(uuid4())})
+
+    @service.exception_handler(HTTPException)
+    async def http_error(request: Request, exc):
+        return JSONResponse(status_code=exc.status_code, content={"error": {
+            "code": "HTTP_ERROR", "message": "Запрос не выполнен", "details": []},
+            "request_id": str(uuid4())})
 
     @service.get("/health/live")
     async def live():
@@ -57,7 +93,7 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db) -
     @service.get("/health/ready")
     async def ready():
         if not active_settings.db_required:
-            return {"status": "ready", "mode": "offline_core", "database": "not_configured"}
+            return {"status": "ready", "mode": "offline_core", "database": "not_configured", "storage": "memory_volatile"}
         try:
             async with asyncio.timeout(3):
                 await db_probe(active_settings)
@@ -74,10 +110,11 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db) -
     async def config():
         return {
             "version": service.version,
-            "stage": "financial_core",
+            "stage": "document_import",
             "ai_mode": "not_implemented",
-            "import_available": False,
-            "reports_api_available": False,
+            "import_available": True,
+            "reports_api_available": True,
+            "storage": service.state.repository.mode,
             "database_required": active_settings.db_required,
         }
 
