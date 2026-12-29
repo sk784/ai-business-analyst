@@ -1,7 +1,7 @@
 # AI Business Analyst
 Read-only audit of B2B supplier contracts, invoices and outgoing payments.
 
-**Checkpoint 0.2.0 — day 3:** uploads of PDF/CSV/XLSX, source evidence, explicit manual confirmation, sealed revisions and deterministic reports verified end-to-end with the volatile memory adapter. PostgreSQL adapter and Alembic schema implemented; actual DB execution is pending. No RAG, LLM, agent or frontend yet.
+**Checkpoint 0.3.0 — stage 08:** verified upload, source evidence, financial report and free scoped lexical retrieval. Page chunks, provider contract, cosine search with an explicit synthetic fixture, pgvector migration/adapter implemented. Real PostgreSQL, live embeddings and LLM generation still pending; not a full live RAG assistant yet.
 
 ## Quick start: real calculation without database or paid API
 Requires Python 3.12. No third-party packages needed for the domain example.
@@ -21,7 +21,7 @@ Expected results of the public example as of 2026-12-28 (RUB):
 These are supplied-data classifications, not total losses.
 
 ## HTTP service (local only)
-Install declared dependencies using uv (or use a pre-installed Python 3.12 environment with FastAPI, Uvicorn, Pydantic and HTTPX). Version resolution requires access to a legitimate package index; the full lock could not be generated in the verification environment.
+Install declared dependencies using uv (or use a pre-installed Python 3.12 environment with FastAPI, Uvicorn, Pydantic, pypdf, openpyxl, python-multipart and HTTPX). Version resolution requires access to a legitimate package index; the full lock could not be generated in the verification environment.
 
 ```bash
 cd backend
@@ -49,6 +49,22 @@ uv run python -m unittest tests.test_import_api.APITests.test_complete_workflow 
 
 Only synthetic data, local loopback. Import supports bounded strict templates and textual PDF (not OCR). The human confirms legal identity and terms; quote matching proves presence, not semantics.
 
+## Document search (stage 08)
+After uploading a dataset, search its revision via Swagger UI or HTTP:
+```bash
+curl -X POST "http://127.0.0.1:8000/api/v1/revisions/$REVISION_ID/retrieval/search" \
+  -H 'Content-Type: application/json' \
+  -d '{"query":"Срок оплаты C-002","k":3,"mode":"lexical"}'
+```
+Response: exact page-local chunks, chunk ID, evidence ID, document ID, original filename/hash, 0-based offsets in normalized page text, text hash, ranking score and binding state. Resolve a citation via GET /api/v1/revisions/{revision_id}/evidence/{evidence_id}. Candidate filename hints are not a verified contract identity. Explicit contract_id, supplier_id or document_id can further constrain scope. Standard C-/I-/S- exact mentions are recognized (unknown or conflicting IDs never widen scope). Unknown/nonstandard ID namespaces should be sent via explicit scope filters. No hit means NO_MATCH, not a synthesized answer. For term questions use "срок оплаты" with the exact contract/invoice ID; for exact amounts use the financial report, not PDF search.
+
+```bash
+cd backend
+python -m tests.eval_retrieval
+python -m unittest tests.test_retrieval -v
+```
+The public development eval compares raw questions with a deliberately explicit term-query expansion. Not a holdout or LLM quality metric. The default app disables semantic indexing/search and proposal generation (503). A test-only provider can be injected for deterministic control-flow tests; vectors in this case are token hashes, not learned embeddings. The actual OpenAI HTTP adapter is implemented and verified only against MockTransport. Live provider activation is explicitly gated until owner authorization and persistent budget control. No environment variable can silently enable network calls. The new PostgreSQL schema (migration 0003) stores chunk vectors; real execution still requires the Docker/DB gate.
+
 ## Docker Compose / PostgreSQL (configuration awaits execution)
 ```bash
 cp .env.example .env
@@ -74,6 +90,7 @@ domain = typed immutable data + reconciliation + lossless serialization
 - backend/app/main.py: FastAPI app factory, truthful liveness/readiness and config.
 - backend/alembic/: extension baseline + business schema (both await actual DB run).
 - backend/app/ingestion/: bounded parsers, immutable bytes and page/row source IDs.
+- backend/app/retrieval/: deterministic chunks, scoped lexical search, provider interface, vector index adapters.
 - backend/app/application/: explicit review, revision optimistic version and report lifecycle.
 - backend/app/db/: memory adapter and transactional PostgreSQL adapter.
 - backend/tests/: fixture comparisons, negative model properties, independent integer-cent oracle, HTTP tests.
@@ -84,4 +101,4 @@ domain = typed immutable data + reconciliation + lossless serialization
 No LLM in finance, no float arithmetic for money, no auto-confirmation of unknown terms, no lost source lineage on deduplication. Absence of a payment link does not imply proof of debt. An assistant is read-only; provider access is postponed. This project handles only synthetic data until privacy, auth and hostile file processing are addressed.
 
 ## Verification and next work
-See [status](docs/status.md) for actual results and limitations. See [Stage 07](docs/status-stage07.md) for the upload-to-report checkpoint. Next: run real database integration and migration, then add retrieval and citations. Do not claim the PostgreSQL gate passed until its integration tests run against a real service.
+See [status](docs/status.md) for actual results and limitations. See [Stage 07](docs/status-stage07.md) for the upload-to-report checkpoint. See [Stage 08](docs/status-stage08.md) for retrieval checkpoint and its public eval. Next: real database integration, read-only tool facade and controlled agent generation. Do not claim the PostgreSQL gate passed until its integration tests run against a real service.

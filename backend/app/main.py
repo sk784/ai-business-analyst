@@ -11,12 +11,15 @@ from fastapi.responses import JSONResponse
 
 from app.config import Settings
 from app.api.revisions import BodyLimit, router
+from app.api.retrieval import router as retrieval_router
+from app.retrieval.service import RetrievalService
+from app.retrieval.store import MemoryVectorStore, PostgresVectorStore
 from app.application.revisions import ServiceError
 from app.ingestion.models import ImportIssue
 from app.db.memory import MemoryRepository
 from app.db.postgres import PostgresRepository
 
-SCHEMA_REVISION = "0002_import_revisions"
+SCHEMA_REVISION = "0003_retrieval"
 DbProbe = Callable[[Settings], Awaitable[None]]
 
 
@@ -44,7 +47,7 @@ async def probe_db(settings: Settings) -> None:
         await connection.close(timeout=2)
 
 
-def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, repository=None) -> FastAPI:
+def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, repository=None, embedding_provider=None, vector_store=None) -> FastAPI:
     active_settings = settings or Settings.from_env()
 
     @asynccontextmanager
@@ -53,17 +56,26 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
 
     service = FastAPI(
         title="AI Business Analyst",
-        version="0.2.0",
-        description="Document import, manual confirmation and deterministic audit.",
+        version="0.3.0",
+        description="Document import, scoped retrieval, manual confirmation and deterministic audit.",
         lifespan=lifespan,
     )
 
     service.state.repository = repository if repository is not None else (
         PostgresRepository(active_settings) if active_settings.db_required else MemoryRepository()
     )
+    # Live embedding calls are deliberately not enabled by environment flags yet.
+    # Providers can be injected for deterministic tests; budget guard precedes live wiring.
+    if embedding_provider is not None and embedding_provider.mode != "test_fixture":
+        raise ValueError("Live embedding provider requires the authorization/budget gate")
+    if vector_store is None:
+        vector_store = PostgresVectorStore(service.state.repository) if isinstance(
+            service.state.repository,PostgresRepository) else MemoryVectorStore()
+    service.state.retrieval = RetrievalService(vector_store,embedding_provider)
     service.state.parse_slots = asyncio.Semaphore(2)
     service.add_middleware(BodyLimit)
     service.include_router(router)
+    service.include_router(retrieval_router)
 
     @service.exception_handler(ImportIssue)
     @service.exception_handler(ServiceError)
@@ -110,7 +122,11 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
     async def config():
         return {
             "version": service.version,
-            "stage": "document_import",
+            "stage": "retrieval",
+            "lexical_search_available": True,
+            "embeddings_mode": service.state.retrieval.embedding_mode,
+            "semantic_search_available": service.state.retrieval.provider is not None,
+            "proposal_available": False,
             "ai_mode": "not_implemented",
             "import_available": True,
             "reports_api_available": True,

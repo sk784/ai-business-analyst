@@ -41,3 +41,37 @@ class PostgresTests(unittest.IsolatedAsyncioTestCase):
             responses=await asyncio.gather(c.post(url,files=multipart()),c.post(url,files=multipart()))
             self.assertEqual(sorted(r.status_code for r in responses),[200,201])
             self.assertEqual(responses[0].json()["id"],responses[1].json()["id"])
+
+    async def test_pgvector_scope_and_reload(self):
+        from tests.test_retrieval import FakeEmbeddingProvider
+        from app.retrieval.store import PostgresVectorStore, MemoryVectorStore
+        from app.retrieval.service import RetrievalService
+        settings=replace(Settings.from_env(),db_required=True)
+        repo=PostgresRepository(settings)
+        d=await repo.create_dataset("vector-"+str(uuid4()))
+        revision,_=await repo.import_revision(d.id,prepare_import(uuid4(),*inputs()),False,None)
+        doc=next(x for x in revision.source.documents if x.contract_hint=="C-002")
+        provider=FakeEmbeddingProvider()
+        pg=RetrievalService(PostgresVectorStore(repo),provider)
+        indexed=await pg.index_document(revision,doc.id)
+        self.assertEqual(indexed["new_chunks"],2)
+        # New repository + connection verifies persisted vector cache, not Python memory.
+        fresh=RetrievalService(PostgresVectorStore(PostgresRepository(settings)),FakeEmbeddingProvider())
+        self.assertEqual((await fresh.index_document(revision,doc.id))["new_chunks"],0)
+        result=await fresh.search(revision,"Срок оплаты C-002",mode="semantic")
+        self.assertEqual(result["ranking"],"pgvector_exact_cosine")
+        self.assertEqual(result["embedding_mode"],"test_fixture")
+        self.assertTrue(result["hits"])
+        self.assertTrue(all(h["document_id"]==str(doc.id) for h in result["hits"]))
+        # Compare pgvector's actual ordering/scores with independent Python cosine.
+        mem=RetrievalService(MemoryVectorStore(),FakeEmbeddingProvider())
+        await mem.index_document(revision,doc.id)
+        expected=await mem.search(revision,"Срок оплаты C-002",mode="semantic")
+        self.assertEqual([h["chunk_id"] for h in result["hits"]],[h["chunk_id"] for h in expected["hits"]])
+        for a,b in zip(result["hits"],expected["hits"]):
+            self.assertAlmostEqual(a["score"],b["score"],places=5)
+        d2=await repo.create_dataset("vector-other-"+str(uuid4()))
+        other,_=await repo.import_revision(d2.id,prepare_import(uuid4(),*inputs()),False,None)
+        with self.assertRaises(ServiceError) as err:
+            await fresh.search(other,"Срок оплаты C-002",mode="semantic")
+        self.assertEqual(err.exception.code,"INDEX_REQUIRED")
