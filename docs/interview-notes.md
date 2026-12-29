@@ -1,5 +1,5 @@
 # Interview notes — AI Business Analyst
-Updated 2026-12-29, checkpoint 0.5.0. Distinguish verified local prototype from unexecuted integrations.
+Updated 2026-12-29, checkpoint 0.6.0. Distinguish verified local prototype from unexecuted integrations.
 
 - Why tools instead of asking LLM to calculate money? Decimal engine produces frozen report. Planner selects a typed tool and server-issued fact reference; backend renders numbers directly, no monetary field from model.
 - Tool calling vs structured output? The first asks host to execute named typed function; the second constrains decision/answer plan shape. Neither guarantees semantic correctness. Backend checks args/IDs.
@@ -18,3 +18,25 @@ Updated 2026-12-29, checkpoint 0.5.0. Distinguish verified local prototype from 
 - Why fixed report context? A caller cannot override the report ID or choose a URL, method, SQL or write action. Same Pydantic schemas for internal, HTTP and MCP tools. Metadata is pinned after the first successful call. Still need authorization before multi-user deployment; read-only annotations describe intent, they are not access control.
 - Structured content? MCP's output includes validated JSON fact blocks and exact evidence references; null stays null. Separate protocol tests against real Uvicorn confirm 120000.00 overdue, cannot widen scope or call payment tools. Backend remains trusted calculation source.
 - Observability? Counters for actual executions and errors, completed assistant statuses, replay/busy counts, rolling latency per fixed tool label. p95 is the nearest-rank latency among the last 128 samples, not a performance SLA. No queries or IDs used as metric labels. Reset on restart; separate process instances not aggregated. No cost telemetry for a model we never called.
+
+
+## Stage 11: web application
+
+- Why React and TypeScript? A typed presentation layer for staged imports,
+  document review, report and assistant. React state tracks the selected
+  immutable revision and report. TypeScript checks compile-time API shapes,
+  not every runtime JSON response; backend remains authoritative.
+- Why same origin? Vite local proxy in development and FastAPI static files in
+  the prebuilt demo keep URLs relative. No broad CORS, no separate production
+  frontend container yet. Browser sends actual multipart uploads to FastAPI.
+- How is money rendered? Decimal values arrive as decimal strings. Group digits
+  directly for display; avoid Number conversion/rounding and browser-based
+  financial logic. Unknown null remains unknown; not zero.
+- How avoid stale contract edits? PUT contains expected_version. Backend rejects
+  stale data and invalid exact citations, UI offers refresh. A seal is explicit.
+  New scope clears previous report and chat. A response whose IDs differ is
+  rejected; runtime endpoint checks remain the security boundary.
+- Testing pyramid: 14 frontend cases (format, HTTP transport, React DOM with
+  simulated API) + HTTP smoke against real Vite+FastAPI + real Chromium E2E through
+  built frontend. The browser test verifies actual user interactions and server
+  responses. No Mac performance claims or production tenancy/auth.

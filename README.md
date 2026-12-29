@@ -1,7 +1,7 @@
 # AI Business Analyst
 Read-only audit of B2B supplier contracts, invoices and outgoing payments.
 
-**Checkpoint 0.5.0 — stage 10:** report-bound assistant with a real MCP stdio server and SDK client over the same local FastAPI service; bounded process-local metrics. Offline rules planner. Real MCP protocol tested; actual LangGraph, PostgreSQL and live LLM/embeddings remain separate gates. This is NOT yet a live language-model assistant.
+**Checkpoint 0.6.0 — stage 11:** working React/TypeScript user interface over FastAPI, verified with real Chromium and the built frontend; upload, manual review, report, sources, document search, offline assistant, metrics. Real MCP protocol previously verified. Actual LangGraph, PostgreSQL and live LLM/embeddings remain separate gates. This is NOT yet a live language-model assistant.
 
 ## Quick start: real calculation without database or paid API
 Requires Python 3.12. No third-party packages needed for the domain example.
@@ -32,6 +32,66 @@ uv run python -m unittest discover -s tests -v
 ```
 
 Open http://127.0.0.1:8000/docs. The offline service uses **volatile in-memory storage** (restart loses everything). No fallback from PostgreSQL in DB-required mode.
+
+## Web application (stage 11)
+
+The delivery ZIP contains a verified production `frontend/dist` build.
+A local FastAPI process serves it at **http://127.0.0.1:8000/** if that
+directory exists. No Node process is required for that prebuilt demo. Do not
+bind the unauthenticated prototype to a public interface.
+
+For a Git clone or frontend changes (Node.js 24 verified):
+```bash
+cd frontend
+npm ci
+npm run build
+npm test -- --maxWorkers=2
+# In a second terminal, from backend:
+uv run uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+Build before starting FastAPI (restart it after a new initial build). For hot
+development use `npm run dev` at http://127.0.0.1:5173/; its fixed same-origin
+proxy forwards /api and /health to loopback FastAPI. No CORS or real cloud
+model. `npm run preview` serves the built app at 4173 for integration tests.
+Node packages are locked in package-lock.json; no node_modules is distributed.
+
+### Demo walkthrough
+1. Open the web app; choose **Попробовать учебный набор**. Six genuine synthetic
+   input files (two XLSX and four PDF) are loaded. No golden answers are loaded.
+2. **Загрузить и проверить**. All four identities start unconfirmed.
+3. Select each contract and its matching PDF (filename is only a candidate hint),
+   read the page, verify the contract/supplier and manually paste the exact
+   payment clause. In the public synthetic example C-001 and C-002 page 2 use
+   10 calendar days after approval, C-003 page 1 uses fixed 2027-01-10,
+   C-004 page 2 uses unsupported banking days. Read the actual source first.
+4. Seal after explicitly acknowledging the remaining unknowns. A report at
+   2026-12-28 yields 245,000 RUB outstanding and 120,000 RUB known overdue,
+   7 findings, with 25,000 RUB outstanding whose due date is unknown. Declare
+   data completeness only if appropriate; otherwise report is preliminary.
+5. Filter invoices, open source evidence and download the original. Ask
+   "Почему I-002 просрочен и какое условие подтверждает расчёт?" in the
+   offline assistant. Open the citation and actual tool trace. Document
+   search is lexical; the UI explicitly labels offline rules.
+6. Inspect process metrics. Reopen an existing revision by its UUID after
+   reloading, if backend still has it. Current chat history is browser memory
+   scoped to the selected report; refreshing loses it. No localStorage or
+   external analytics. Memory backend loses all datasets on restart.
+
+### Frontend checks
+```bash
+# Build first; ports 8000 and 4173 must be free.
+python frontend/tests/smoke_http.py
+python -m pip install playwright==1.62.0
+python -m playwright install chromium
+python frontend/tests/e2e.py
+```
+Run these from repo root using the backend Python environment. Optional
+CHROMIUM_EXECUTABLE selects a locally installed Chromium executable.
+ABA_E2E_ARTIFACTS selects a temporary screenshot/log directory. Set ABA_E2E_DIRECT=1 to test the prebuilt app served directly by FastAPI, without Node. Browser and
+HTTP smoke tests each launch and terminate only their own local services.
+The browser test exercises the built production asset bundle; screenshots in
+docs/screenshots use synthetic source data. The frontend CI job installs locked
+dependencies and tests the actual Chromium workflow.
 
 ### Reproduce the full upload-to-report flow
 Use Swagger UI or run the self-contained public demo HTTP test (no paid API):
@@ -155,4 +215,4 @@ domain = typed immutable data + reconciliation + lossless serialization
 No LLM in finance, no float arithmetic for money, no auto-confirmation of unknown terms, no lost source lineage on deduplication. Absence of a payment link does not imply proof of debt. An assistant is read-only; provider access is postponed. This project handles only synthetic data until privacy, auth and hostile file processing are addressed.
 
 ## Verification and next work
-See [status](docs/status.md) for actual results and limitations. See [Stage 07](docs/status-stage07.md) for the upload-to-report checkpoint. See [Stage 08](docs/status-stage08.md) for retrieval checkpoint and its public eval. See [Stage 09](docs/status-stage09.md) for assistant checkpoint. See [Stage 10](docs/status-stage10.md) for verified MCP and metrics. Next: frontend, live provider budget gate, and real DB/framework integration. Do not claim the PostgreSQL gate passed until its integration tests run against a real service.
+See [status](docs/status.md) for actual results and limitations. See [Stage 07](docs/status-stage07.md) for the upload-to-report checkpoint. See [Stage 08](docs/status-stage08.md) for retrieval checkpoint and its public eval. See [Stage 09](docs/status-stage09.md) for assistant checkpoint. See [Stage 10](docs/status-stage10.md) for verified MCP and metrics and [Stage 11](docs/status-stage11.md) for the frontend. Next: live provider budget gate and real DB/framework integration. Do not claim the PostgreSQL gate passed until its integration tests run against a real service.

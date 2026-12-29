@@ -2,12 +2,14 @@
 from collections.abc import Awaitable, Callable
 from contextlib import asynccontextmanager
 import asyncio
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from starlette.exceptions import HTTPException
 from uuid import UUID, uuid4
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, FileResponse
+from starlette.staticfiles import StaticFiles
 
 from app.config import Settings
 from app.api.revisions import BodyLimit, router
@@ -58,7 +60,7 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
 
     service = FastAPI(
         title="AI Business Analyst",
-        version="0.5.0",
+        version="0.6.0",
         description="Document import, scoped retrieval, manual confirmation and deterministic audit.",
         lifespan=lifespan,
     )
@@ -80,6 +82,16 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
     service.include_router(router)
     service.include_router(retrieval_router)
     service.include_router(assistant_router)
+
+    # Optional built frontend, same origin; never serve repository or input files.
+    web = Path(__file__).resolve().parents[2] / "frontend" / "dist"
+    web_available = (web / "index.html").is_file() and (web / "assets").is_dir()
+    if web_available:
+        service.mount("/assets", StaticFiles(directory=web / "assets"), name="web-assets")
+
+        @service.get("/", include_in_schema=False)
+        async def web_index():
+            return FileResponse(web / "index.html", headers={"Cache-Control": "no-store"})
 
     @service.exception_handler(ImportIssue)
     @service.exception_handler(ServiceError)
@@ -130,7 +142,8 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
     async def config():
         return {
             "version": service.version,
-            "stage": "mcp_tools",
+            "stage": "web_workflow",
+            "web_available": web_available,
             "mcp_transport": "stdio_local_optional",
             "metrics_available": True,
             "assistant_available": True,

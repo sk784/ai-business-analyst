@@ -96,3 +96,40 @@ jobs:
         run: |
           python -c "import importlib.metadata as m; print(m.version('mcp'))"
           python -m unittest tests.test_mcp_adapter -v
+  frontend-integration:
+    runs-on: ubuntu-latest
+    env:
+      ABA_E2E_ARTIFACTS: /tmp/aba-web-e2e
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install locked frontend and declared backend dependencies
+        run: |
+          npm ci --prefix frontend --no-audit --no-fund
+          cd backend
+          python -c "import tomllib; p=tomllib.load(open('pyproject.toml','rb')); print('\n'.join(p['project']['dependencies']+p['dependency-groups']['dev']))" > /tmp/requirements.txt
+          python -m pip install -r /tmp/requirements.txt playwright==1.62.0
+      - name: Frontend tests and production build
+        working-directory: frontend
+        run: |
+          npm test -- --maxWorkers=2
+          npm run build
+      - name: Actual frontend assets through FastAPI and Vite proxy
+        run: python frontend/tests/smoke_http.py
+      - name: Actual Chromium end-to-end
+        run: |
+          python -m playwright install --with-deps chromium
+          python frontend/tests/e2e.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frontend-browser-evidence
+          path: /tmp/aba-web-e2e
+          if-no-files-found: ignore
