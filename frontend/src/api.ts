@@ -1,5 +1,6 @@
 import type {
   Answer,
+  BudgetStatus,
   Config,
   Confirmation,
   Contract,
@@ -114,4 +115,5 @@ export const api = {
       k: 5,
     }),
   metrics: () => request<Metrics>("/metrics"),
+  budget: () => request<BudgetStatus>("/ai/budget"),
 };

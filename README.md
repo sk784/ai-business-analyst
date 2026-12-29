@@ -1,7 +1,7 @@
 # AI Business Analyst
 Read-only audit of B2B supplier contracts, invoices and outgoing payments.
 
-**Checkpoint 0.7.0 — stage 12:** verified real PostgreSQL 17.12 + pgvector 0.8.0, actual LangGraph 1.0.10, real MCP protocol and React/TypeScript web workflow. Database and graph can be used together. Python dependencies (including optional groups) and npm packages are locked. Live LLM/embeddings remain gated. This is NOT yet a live language-model assistant.
+**Checkpoint 0.8.0 — stage 13:** real PostgreSQL/pgvector, actual LangGraph and MCP, React/TypeScript web workflow, and a durable simulation-only AI budget with zero real spend. The local offline planner remains the runtime default. No live LLM or learned embeddings; no API key, paid request or live model switch is enabled.
 
 ## Quick start: real calculation without database or paid API
 Requires Python 3.12. No third-party packages needed for the domain example.
@@ -123,7 +123,7 @@ cd backend
 python -m tests.eval_retrieval
 python -m unittest tests.test_retrieval -v
 ```
-The public development eval compares raw questions with a deliberately explicit term-query expansion. Not a holdout or LLM quality metric. The default app disables semantic indexing/search and proposal generation (503). A test-only provider can be injected for deterministic control-flow tests; vectors in this case are token hashes, not learned embeddings. The actual OpenAI HTTP adapter is implemented and verified only against MockTransport. Live provider activation is explicitly gated until owner authorization and persistent budget control. No environment variable can silently enable network calls. The PostgreSQL schema (migration 0003) stores chunk vectors. Stage 12 verified actual pgvector cosine ranking against independent Python cosine using test vectors, including cache reload and scoped search. This does not validate learned embedding relevance.
+The public development eval compares raw questions with a deliberately explicit term-query expansion. Not a holdout or LLM quality metric. The default app disables semantic indexing/search and proposal generation (503). A test-only provider can be injected for deterministic control-flow tests; vectors in this case are token hashes, not learned embeddings. The OpenAI-shaped embedding HTTP adapter is now sealed to MockTransport at construction; the real transport cannot be selected. Live provider activation is explicitly gated until owner authorization and persistent budget control. No environment variable can silently enable network calls. The PostgreSQL schema (migration 0003) stores chunk vectors. Stage 12 verified actual pgvector cosine ranking against independent Python cosine using test vectors, including cache reload and scoped search. This does not validate learned embedding relevance.
 
 ## Report assistant (stage 09)
 After a revision is sealed and a report is generated, use the selected report ID in Swagger UI:
@@ -141,7 +141,7 @@ uv sync --locked --extra graph --group dev
 ASSISTANT_ENGINE=langgraph uv run --no-sync uvicorn app.main:app --host 127.0.0.1 --port 8000
 uv run --no-sync python -m unittest tests.test_assistant.WorkflowTests.test_actual_langgraph_parity tests.test_langgraph_integration -v
 ```
-If LangGraph is explicitly requested while missing, startup fails; no silent emulation. The genuine StateGraph adapter has been executed with LangGraph 1.0.10: parity, guardrail branches, invalid fact correction, loop bounds, timeout and document injection. Ambient LangSmith tracing is explicitly disabled for graph calls; the test checks the effective tracing context. Live planner injection is rejected until owner consent and durable budget control.
+If LangGraph is explicitly requested while missing, startup fails; no silent emulation. The genuine StateGraph adapter has been executed with LangGraph 1.0.10: parity, guardrail branches, invalid fact correction, loop bounds, timeout and document injection. Ambient LangSmith tracing is explicitly disabled for graph calls; the test checks the effective tracing context. Live planner injection is still rejected. Stage 13 accepts only explicit test-fixture simulation backed by the PostgreSQL ledger; no runtime setting enables it or a paid provider.
 
 ```bash
 cd backend
@@ -188,7 +188,7 @@ curl http://127.0.0.1:8000/health/ready
 docker compose logs migrate backend
 ```
 
-Postgres + pgvector, a one-shot Alembic migration service (extension + business schema) and backend. DB port is not published; backend only loopback. Health reports DB ready only if connection, extension and migration revision pass. The native PostgreSQL 17.12/pgvector 0.8.0 verification passed all three migrations and SQL integration tests; the pinned Compose image uses PostgreSQL 16/pgvector 0.8.1 and must still be tested with Docker and on Mac. Compose selects the real LangGraph engine by default (offline planner); set ASSISTANT_ENGINE=reference to use the lightweight alternative. No production auth, do not expose services to network. No frontend container yet. Do not delete volume unless you understand it removes local DB data.
+Postgres + pgvector, a one-shot Alembic migration service (extension + business schema) and backend. DB port is not published; backend only loopback. Health reports DB ready only if connection, extension and migration revision pass. The native PostgreSQL 17.12/pgvector 0.8.0 verification passed the three stage 12 migrations and SQL integration tests; stage 13 additionally applied migration 0004 and verified the budget tables; the pinned Compose image uses PostgreSQL 16/pgvector 0.8.1 and must still be tested with Docker and on Mac. Compose selects the real LangGraph engine by default (offline planner); set ASSISTANT_ENGINE=reference to use the lightweight alternative. No production auth, do not expose services to network. No frontend container yet. Do not delete volume unless you understand it removes local DB data.
 
 ## Real database integration tests
 
@@ -201,7 +201,47 @@ uv run --no-sync alembic upgrade head
 RUN_POSTGRES_INTEGRATION=1 uv run --no-sync python -m unittest tests.test_postgres_integration -v
 ```
 
-The test suite verifies actual SQL, persisted source/report retrieval, rollback, concurrent import, scoped cosine search and an actual graph against the persisted report. Neither test requests a live LLM.
+The test suite verifies actual SQL, persisted source/report retrieval, rollback, concurrent import, scoped cosine search and an actual graph against the persisted report. No test requests a live LLM.
+
+## Free mode and durable model-budget simulation (stage 13)
+
+The default app has no real LLM provider. GET /api/v1/ai/budget and the web
+**Состояние системы → Проверить бюджет** panel report a closed spending gate
+and actual spending of zero. No environment variable or UI input enables
+a paid provider; adding an API key to the environment does not change behavior.
+
+The new Alembic migration 0004 creates three simulation-only tables: account,
+run claims and request reservations. All ledger mutations are serialized with
+a PostgreSQL account row lock. Before an explicit fixture HTTP request, reserve
+the input/output token upper bound at arbitrary fixture rates in integer
+nanodollars. Settle observed token usage even for malformed decisions; on
+unknown usage retain the reserve and block the account; on observed overrun
+record the actual simulated cost and block. A crashed worker leaves a held
+reservation. No expiration/refund or public account provisioning.
+
+The integration test uses httpx.MockTransport only, at model.invalid, with
+no credential or live network. JSON decisions flow through the same strict
+tool/selection validation and actual LangGraph. Request IDs and run claims
+prevent duplicate fixture invocations across restarts. A same-process HTTP
+replay returns the existing response; after restart the same key is refused
+with 409 instead of invoking the model again. Response history is not durable. The budget call count is the number of committed reservations (a crash can occur before the transport starts).
+
+Test against a disposable PostgreSQL with migrated schema and graph extra:
+```bash
+cd backend
+uv sync --locked --all-extras --group dev
+uv run --no-sync alembic upgrade head
+RUN_POSTGRES_INTEGRATION=1 uv run --no-sync python -m unittest tests.test_budget_integration -v
+```
+
+The token cap is a fixture-only bytes-plus-overhead proxy, not a production
+tokenizer or a contractual provider bound. The rates are intentionally
+synthetic, not today's prices. Real embedding requests remain disabled; the
+embedding accounting protocol is tested directly with mock vectors, not
+wired into retrieval endpoints. No learned model results are simulated as
+real ones. Future activation needs trusted pricing/config, validated token
+bounds, a reconciliation procedure, explicit authorization, privacy controls
+and actual provider validation. See ADR-009.
 
 ## Architecture
 ```text
@@ -228,4 +268,4 @@ domain = typed immutable data + reconciliation + lossless serialization
 No LLM in finance, no float arithmetic for money, no auto-confirmation of unknown terms, no lost source lineage on deduplication. Absence of a payment link does not imply proof of debt. An assistant is read-only; provider access is postponed. This project handles only synthetic data until privacy, auth and hostile file processing are addressed.
 
 ## Verification and next work
-See [status](docs/status.md) for actual results and limitations. See [Stage 07](docs/status-stage07.md) for the upload-to-report checkpoint. See [Stage 08](docs/status-stage08.md) for retrieval checkpoint and its public eval. See [Stage 09](docs/status-stage09.md) for assistant checkpoint. See [Stage 10](docs/status-stage10.md) for verified MCP and metrics and [Stage 11](docs/status-stage11.md) for the frontend. See [Stage 12](docs/status-stage12.md) for native PostgreSQL, pgvector, real LangGraph and dependency locking. Next: durable budget authorization and provider integration; no paid requests without explicit consent.
+See [status](docs/status.md) for actual results and limitations. See [Stage 07](docs/status-stage07.md) for the upload-to-report checkpoint. See [Stage 08](docs/status-stage08.md) for retrieval checkpoint and its public eval. See [Stage 09](docs/status-stage09.md) for assistant checkpoint. See [Stage 10](docs/status-stage10.md) for verified MCP and metrics and [Stage 11](docs/status-stage11.md) for the frontend. See [Stage 12](docs/status-stage12.md) for native PostgreSQL, pgvector, real LangGraph and dependency locking. See [Stage 13](docs/status-stage13.md) for durable simulation-only accounting, zero-spend gate, mock transport and budget UI. Next: evaluate a small free local model (hardware/quality gate), prepare public portfolio/demo, and only consider live paid provider if explicitly authorized.

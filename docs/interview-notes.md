@@ -70,3 +70,23 @@ Updated 2026-12-29, checkpoint 0.7.0. Distinguish verified local prototype from 
   process memory. A separate durable cost-control design must precede live
   providers. The database tests used native PostgreSQL 17.12 and pgvector
   0.8.0, not the proposed Docker image or an actual Mac.
+
+## Stage 13 — budget, idempotency and model transport
+
+- **Reservation vs settlement**: before a provider request we commit a worst-case
+  simulated charge in PostgreSQL (integer nanodollars, no floating point
+  currency); after response we settle validated token usage. The budget check
+  locks the account row so two processes cannot both consume the same balance.
+  No SQL lock is held during HTTP. Real-provider tokenizer/rates not verified.
+- **Uncertain outcome**: a timeout or crash doesn't prove a provider never
+  processed the request. Keep the reservation; if failure is observed,
+  block further calls until reconciliation; never blindly retry or refund it.
+  Known overrun is recorded honestly and blocks the account.
+- **Idempotency**: stable request identity is persisted before work. Same
+  key replays while answer cache lives; across process restart return 409,
+  not a duplicate model call. A different key is a new operation. This is not
+  exactly-once external execution, and response persistence remains future work.
+- **MockTransport vs actual LLM**: HTTP-shaped test responses verify decision
+  parsing, accounting and integration with real LangGraph and SQL, not
+  model reasoning quality or prices. App stays offline by default; no actual
+  token charges. User's preference is zero paid spend.

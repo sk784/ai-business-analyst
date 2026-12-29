@@ -2,7 +2,7 @@
 from collections import OrderedDict
 from copy import deepcopy
 import asyncio
-from uuid import uuid4
+from uuid import uuid4, uuid5
 
 from app.application.revisions import ServiceError,missing
 from .planner import OfflinePlanner
@@ -15,8 +15,14 @@ MAX_RUNS=100
 
 class AssistantService:
     def __init__(self,repository,retrieval,engine="reference",planner=None):
-        if planner is not None and planner.mode!="test_fixture":
-            raise ValueError("Live planner requires authorization and durable budget gate")
+        from app.ai.simulation import SimulatedPlanner
+        from app.db.postgres import PostgresRepository
+        self.simulated = type(planner) is SimulatedPlanner
+        if self.simulated:
+            if type(repository) is not PostgresRepository or repository.settings != planner.ledger.repo.settings:
+                raise ValueError("Simulation requires the same durable PostgreSQL database")
+        elif planner is not None and planner.mode!="test_fixture":
+            raise ValueError("Live planner requires explicit owner authorization; disabled")
         self.repository=repository
         self.retrieval=retrieval
         self.planner=planner or OfflinePlanner()
@@ -38,6 +44,8 @@ class AssistantService:
             raise ServiceError("QUESTION_INVALID","Вопрос должен содержать от 1 до 1000 символов",422)
         if key is not None and (not key.strip() or len(key)>120):
             raise ServiceError("KEY_INVALID","Некорректный Idempotency-Key",422)
+        if self.simulated and key is None:
+            raise ServiceError("MODEL_IDEMPOTENCY_REQUIRED","Для тестового вызова модели нужен Idempotency-Key",422)
         if self._lock.locked():
             self.metrics.busy()
             raise ServiceError("ASSISTANT_BUSY","Один запрос ассистента уже выполняется",429)
@@ -52,8 +60,15 @@ class AssistantService:
                     raise ServiceError("IDEMPOTENCY_CONFLICT","Ключ уже использован с другим вопросом",409)
                 self.metrics.replay()
                 return deepcopy(self._runs[run_id][1]),False
-            facade=await ToolsFacade.from_report(self.repository,self.retrieval,report_id,uuid4(),self.metrics)
+            run_id=uuid5(report_id,"budgeted-simulation:"+key) if self.simulated else uuid4()
+            facade=await ToolsFacade.from_report(self.repository,self.retrieval,report_id,run_id,self.metrics)
+            if self.simulated:
+                # Persist the claim before any planning, even across workers/restarts.
+                await self.planner.ledger.claim_run(run_id)
             response=await self.workflow.run(facade,self.planner,question)
+            if self.simulated:
+                sim=await self.planner.ledger.summary(run_id)
+                response["metrics"]["simulation"]=sim
             self.metrics.record_run(response["answer_status"],response["metrics"]["duration_ms"])
             run_id=facade.run_id
             self._runs[run_id]=(report_id,deepcopy(response),scope if key is not None else None)
@@ -64,6 +79,14 @@ class AssistantService:
                 if old_key is not None:
                     self._keys.pop(old_key,None)
             return response,True
+
+    async def budget_summary(self):
+        if self.simulated:
+            return await self.planner.ledger.summary()
+        return {"mode":"closed","live_spend_authorized":False,"actual_spend_usd":"0.00",
+                "simulated_limit_usd":"0.000000000","simulated_spent_usd":"0.000000000",
+                "simulated_held_usd":"0.000000000","simulated_available_usd":"0.000000000",
+                "calls":0,"blocked":True}
 
     async def trace(self,report_id,run_id):
         stored=self._runs.get(run_id)

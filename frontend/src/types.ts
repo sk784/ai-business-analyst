@@ -194,6 +194,7 @@ export interface Answer {
     tool_calls: number;
     model_requests: number | null;
     estimated_cost_usd: string | null;
+    simulation?: { calls: number; input_tokens: number; output_tokens: number; simulated_spent_usd: string; simulated_held_usd: string; usage_complete: boolean };
   };
   tool_trace: {
     name: string;
@@ -219,4 +220,16 @@ export interface Metrics {
   };
   tools: Record<string, MetricsSeries>;
   live_model_enabled: boolean;
+}
+
+export interface BudgetStatus {
+  mode: "closed" | "simulation";
+  live_spend_authorized: boolean;
+  actual_spend_usd: string;
+  simulated_limit_usd: string;
+  simulated_spent_usd: string;
+  simulated_held_usd: string;
+  simulated_available_usd: string;
+  calls: number;
+  blocked: boolean;
 }

@@ -358,6 +358,7 @@ export default function App() {
         )}
         {page === "assistant" && (
           <AssistantView
+            mode={config?.assistant_mode}
             key={report?.id ?? "none"}
             report={report}
             busy={!!busy}

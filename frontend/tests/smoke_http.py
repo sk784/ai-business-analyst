@@ -57,7 +57,7 @@ async def exercise():
             r=await c.request(method,"/api/v1"+path,**kw)
             assert r.is_success,(r.status_code,r.text)
             return r.json()
-        cfg=await call("GET","/config");assert cfg["version"]=="0.7.0" and not cfg["live_llm_available"]
+        cfg=await call("GET","/config");assert cfg["version"]=="0.8.0" and not cfg["live_llm_available"]
         dataset=await call("POST","/datasets",json={"name":"Stage 11 browser assets smoke"})
         files=[("invoices_file",("invoices.xlsx",assets["invoices.xlsx"])),("payments_file",("payments.xlsx",assets["payments.xlsx"]))]+[("contracts",(name,value)) for name,value in assets.items() if name.endswith(".pdf")]
         rev=await call("POST",f"/datasets/{dataset['id']}/revisions",files=files)
@@ -103,6 +103,9 @@ async def exercise():
         assert refusal["answer_status"]=="INSUFFICIENT_DATA"
         metrics=await call("GET","/metrics");assert metrics["assistant"]["count"]==2
         assert not metrics["live_model_enabled"]
+        budget=await call("GET","/ai/budget")
+        assert budget["mode"]=="closed" and not budget["live_spend_authorized"]
+        assert budget["actual_spend_usd"]=="0.00" and budget["calls"]==0
         assert (await call("GET",reportpath))==rep
         assert len((await call("GET",base+"/reports"))["items"])==2
         print("PASS: same-origin FastAPI static build + built UI assets (6 exact input hashes) + real Vite proxy + actual FastAPI: upload, 4 confirmations, false quote rejection, seal, 2 reports, all 23 golden summary fields, source links, search, assistant/refusal, metrics; no model call.")

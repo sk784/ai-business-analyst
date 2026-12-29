@@ -49,12 +49,14 @@ def validated_batch(batch: EmbeddingBatch, count: int):
 
 
 class OpenAIEmbeddingProvider:
-    """Fixed endpoint/model. Caller must enforce authorization and a budget before use."""
+    """Fixed endpoint/model protocol adapter, sealed to mock transport until owner authorization."""
     model = MODEL
     dimensions = DIMENSIONS
     mode = "live_openai"
 
     def __init__(self, api_key: str, *, transport=None):
+        if type(transport) is not httpx.MockTransport:
+            raise ValueError("Live embedding transport is disabled; only MockTransport permitted")
         if not api_key or not api_key.strip():
             raise ValueError("embedding API key required")
         self._key = api_key

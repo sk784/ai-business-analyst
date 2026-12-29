@@ -23,7 +23,7 @@ from app.ingestion.models import ImportIssue
 from app.db.memory import MemoryRepository
 from app.db.postgres import PostgresRepository
 
-SCHEMA_REVISION = "0003_retrieval"
+SCHEMA_REVISION = "0004_ai_budget"
 DbProbe = Callable[[Settings], Awaitable[None]]
 
 
@@ -60,7 +60,7 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
 
     service = FastAPI(
         title="AI Business Analyst",
-        version="0.7.0",
+        version="0.8.0",
         description="Document import, scoped retrieval, manual confirmation and deterministic audit.",
         lifespan=lifespan,
     )
@@ -138,11 +138,15 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
     async def metrics():
         return service.state.assistant.metrics.snapshot()
 
+    @service.get("/api/v1/ai/budget")
+    async def budget():
+        return await service.state.assistant.budget_summary()
+
     @service.get("/api/v1/config")
     async def config():
         return {
             "version": service.version,
-            "stage": "integration_verified",
+            "stage": "budget_simulation_verified",
             "web_available": web_available,
             "mcp_transport": "stdio_local_optional",
             "metrics_available": True,
@@ -150,6 +154,8 @@ def create_app(settings: Settings | None = None, db_probe: DbProbe = probe_db, r
             "assistant_mode": service.state.assistant.planner.mode,
             "assistant_engine": service.state.assistant.workflow.engine,
             "live_llm_available": False,
+            "budget_mode": "simulation" if service.state.assistant.simulated else "closed",
+            "live_spend_authorized": False,
             "lexical_search_available": True,
             "embeddings_mode": service.state.retrieval.embedding_mode,
             "semantic_search_available": service.state.retrieval.provider is not None,

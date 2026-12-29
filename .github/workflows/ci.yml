@@ -62,7 +62,7 @@ jobs:
         run: |
           .venv/bin/python -c "import langgraph.graph"
           .venv/bin/alembic upgrade head
-          .venv/bin/python -m unittest tests.test_postgres_integration -v
+          .venv/bin/python -m unittest tests.test_postgres_integration tests.test_budget_integration -v
   langgraph-integration:
     runs-on: ubuntu-latest
     steps:

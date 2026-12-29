@@ -40,7 +40,7 @@ class Session:
     answer: dict|None=None
 
     def view(self):
-        return {"question":self.question,"report":self.facade.metadata,
+        return {"run_id":str(self.facade.run_id),"turn":self.model_turns,"question":self.question,"report":self.facade.metadata,
                 "catalog":tool_catalog(),"blocks":[b.json() for b in self.registry.values()],
                 "tools":deepcopy(self.trace),"last_error":self.last_error,
                 "remaining_tools":MAX_TOOLS-self.tool_calls,
@@ -64,9 +64,9 @@ class Session:
                      "planner_mode":self.planner.mode,"engine":self.engine,
                      "metrics":{"duration_ms":elapsed,"planner_turns":self.model_turns,
                                 "tool_calls":self.tool_calls,"corrections":self.corrections,
-                                "model_requests":0 if self.planner.mode in ("offline_rules","test_fixture") else None,
+                                "model_requests":0 if self.planner.mode in ("offline_rules","test_fixture","budgeted_simulation") else None,
                                 "input_tokens":None,"output_tokens":None,
-                                "estimated_cost_usd":"0.00" if self.planner.mode in ("offline_rules","test_fixture") else None},
+                                "estimated_cost_usd":"0.00" if self.planner.mode in ("offline_rules","test_fixture","budgeted_simulation") else None},
                      "tool_trace":deepcopy(self.trace)}
         return "end"
 
@@ -91,6 +91,12 @@ class Session:
             return self.complete("ERROR","PLANNER_TIMEOUT")
         except ValidationError:
             return self.correction("INVALID_DECISION")
+        except ServiceError as exc:
+            # Only bounded public reason codes from our budget/transport boundary.
+            safe={"MODEL_BUDGET_EXCEEDED","MODEL_BUDGET_BLOCKED","MODEL_REQUEST_DUPLICATE",
+                  "MODEL_USAGE_UNKNOWN","MODEL_USAGE_OVERRUN","MODEL_RESPONSE_INVALID",
+                  "MODEL_CONTEXT_LIMIT","DATABASE_UNAVAILABLE"}
+            return self.complete("ERROR",exc.code if exc.code in safe else "PLANNER_ERROR")
         except Exception:
             return self.complete("ERROR","PLANNER_ERROR")
         return "tool" if isinstance(self.decision,ToolCall) else "validate"

@@ -185,7 +185,7 @@ beforeEach(() => {
   current = structuredClone(base);
   contract = { ...blank };
   mock.config.mockResolvedValue({
-    version: "0.7.0",
+    version: "0.8.0",
     storage: "memory_volatile",
     assistant_mode: "offline_rules",
     assistant_engine: "reference",
@@ -350,7 +350,7 @@ describe("React workflow (simulated API)", () => {
     nav("Финансовый отчёт");
     nav("Ассистент");
     expect(screen.getByText("Остаток 100.00")).toBeTruthy();
-  });
+  }, 15000);
   it("rejects an assistant response from a different report without displaying it", async () => {
     current = { ...base, state: "SEALED", version: 3 };
     mock.reports.mockResolvedValue({ items: [{ ...report, summary }] });

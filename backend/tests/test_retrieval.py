@@ -259,7 +259,10 @@ class ProviderContractTests(unittest.IsolatedAsyncioTestCase):
 class RetrievalHTTPTests(unittest.IsolatedAsyncioTestCase):
     def test_live_provider_cannot_be_accidentally_enabled(self):
         with self.assertRaises(ValueError):
-            create_app(Settings(),embedding_provider=OpenAIEmbeddingProvider("test-key"))
+            OpenAIEmbeddingProvider("test-key")
+        mock_only=OpenAIEmbeddingProvider("test-key",transport=httpx.MockTransport(lambda r:httpx.Response(500)))
+        with self.assertRaises(ValueError):
+            create_app(Settings(),embedding_provider=mock_only)
 
     async def test_sources_and_disabled_api(self):
         app=create_app(Settings())

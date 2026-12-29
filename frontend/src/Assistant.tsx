@@ -16,6 +16,7 @@ export interface Exchange {
 }
 export function AssistantView({
   report,
+  mode,
   busy,
   run,
   open,
@@ -24,6 +25,7 @@ export function AssistantView({
   onAnswer,
 }: {
   report: Report | null;
+  mode?: string;
   busy: boolean;
   run: Run;
   open: OpenEvidence;
@@ -68,11 +70,11 @@ export function AssistantView({
   return (
     <div className="page-layout">
       <div className="notice warn">
-        <strong>Режим offline_rules · без LLM</strong>
+        <strong>{mode === "budgeted_simulation" ? "Симуляция модели · без платных запросов" : "Режим offline_rules · без LLM"}</strong>
         <p>
-          Ассистент распознаёт ограниченные типы вопросов и использует
-          проверенные финансовые инструменты. Это не свободный чат с языковой
-          моделью. Каждый запрос независим.
+          {mode === "budgeted_simulation"
+            ? "Транспорт возвращает тестовые решения; реальные модели не вызываются. Проверяется бюджет и работа инструментов."
+            : "Ассистент распознаёт ограниченные типы вопросов и использует проверенные финансовые инструменты. Это не свободный чат с языковой моделью. Каждый запрос независим."}
         </p>
       </div>
       <Panel
@@ -133,6 +135,12 @@ export function AssistantView({
                     Режим: {a.planner_mode} / {a.engine} · запросов модели:{" "}
                     {a.metrics.model_requests ?? "неизвестно"} · {a.reason_code}
                   </p>
+                  {a.metrics.simulation && <p>
+                    Симуляция: {a.metrics.simulation.calls} вызовов ·
+                    условно использовано ${a.metrics.simulation.simulated_spent_usd} ·
+                    в резерве ${a.metrics.simulation.simulated_held_usd}.
+                    {!a.metrics.simulation.usage_complete && " Учёт токенов неполный."}
+                  </p>}
                   {a.tool_trace.map((t, i) => (
                     <div className="trace-line" key={i}>
                       <code>{t.name}</code>

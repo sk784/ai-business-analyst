@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, download } from "./api";
 import type {
+  BudgetStatus,
   DocumentMeta,
   EvidenceMeta,
   Metrics,
@@ -165,6 +166,7 @@ export function DocumentsView({
 }
 export function SystemView({ run, busy }: { run: Run; busy: boolean }) {
   const [m, setM] = useState<Metrics | null>(null);
+  const [budget, setBudget] = useState<BudgetStatus | null>(null);
   return (
     <div className="page-layout">
       <Panel
@@ -236,6 +238,26 @@ export function SystemView({ run, busy }: { run: Run; busy: boolean }) {
             Нажмите «Обновить метрики» для актуальных счётчиков.
           </p>
         )}
+      </Panel>
+      <Panel title="Бюджет AI" subtitle="Реальные списания запрещены. Тестовый бюджет — условный."
+        action={<button className="btn secondary" disabled={busy}
+          onClick={() => void run("Проверяем бюджет…", async () => setBudget(await api.budget()))}>
+          Проверить бюджет
+        </button>}>
+        {budget ? <>
+          <div className="inline spread">
+            <Badge tone={budget.blocked ? "warn" : "good"}>
+              {budget.mode === "closed" ? "Live API отключён" : budget.blocked ? "Тестовый бюджет заблокирован" : "Тестовый бюджет активен"}
+            </Badge>
+            <strong>Фактические расходы: ${budget.actual_spend_usd}</strong>
+          </div>
+          {budget.mode === "simulation" && <div className="summary-strip">
+            <div><span>Условный лимит, USD</span><strong>{budget.simulated_limit_usd}</strong></div>
+            <div><span>Условно использовано, USD</span><strong>{budget.simulated_spent_usd}</strong></div>
+            <div><span>В резерве, USD</span><strong>{budget.simulated_held_usd}</strong></div>
+            <div><span>Остаток, USD</span><strong>{budget.simulated_available_usd}</strong></div>
+          </div>}
+        </> : <p className="muted">Получите актуальный статус разрешения и бюджета.</p>}
       </Panel>
       <p className="notice">
         MCP — отдельный локальный stdio-процесс. Метрики сбрасываются при
