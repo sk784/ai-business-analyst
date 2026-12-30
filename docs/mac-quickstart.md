@@ -56,7 +56,7 @@ A persistent DB + embedding/hybrid workflow is below; do not run both models
 and Docker on 8 GB until the chat-only test is measured. Real contracts
 should not be uploaded.
 
-## 4. Verification report for your Mac
+## 4. Verification
 Record output of doctor (no credentials), whether setup and demo launch,
 the health URL, whether the sample report yields 245000.00 outstanding
 and 120000.00 known overdue, actual local model response time, memory
@@ -132,5 +132,28 @@ For a browser demo select the sample dataset, index all four contracts in
 Documents and search in hybrid mode: “Когда требуется перечислить средства
 C-002?”. Open page 2. Save the current revision UUID; reopen the same
 revision after restarting the service and search without re-indexing.
-See [Mac observations](status-stage17-mac.md) for results and limits.
+See [evaluation results](evaluation.md) for results and limits.
 No paid inference; keep all services loopback-only.
+
+## 6. Developer and MCP checks
+
+See Swagger UI at the selected backend's `/docs`. The report assistant accepts
+`POST /api/v1/reports/{report_id}/assistant/ask` with a JSON question.
+The document search endpoint is
+`POST /api/v1/revisions/{revision_id}/retrieval/search` with query, mode and k.
+Use the actual revision and report IDs.
+
+To exercise the real stdio MCP adapter, start the default backend on port
+8000, generate the synthetic report, set REPORT_ID to its UUID, then run
+from backend:
+
+```bash
+uv sync --locked --extra mcp --group dev
+uv run --no-sync python -m app.mcp_adapter.client --report-id "$REPORT_ID" --invoice-id I-002
+uv run --no-sync python -m unittest tests.test_mcp_adapter -v
+```
+
+The external host can launch `app.mcp_adapter.server` as a stdio subprocess
+with a fixed report ID and local backend port; it is not an HTTP MCP server.
+For automated integration and browser checks, see [evaluation](evaluation.md)
+and the CI workflow.
