@@ -1,4 +1,4 @@
-# Mac mini (8 GB) — free demo and local AI
+# Mac mini — free demo and local AI
 
 The ordinary demo works without a model, database, Docker, payment, key,
 or Node process. It runs on loopback only. The assembled ZIP has a prebuilt
@@ -33,8 +33,8 @@ unknown processes). No credentials or private documents required.
 Check `uname -m`. The supplied checked script supports Apple Silicon
 (`arm64`) and Linux x86_64; it does not supply Intel macOS binaries. If
 `x86_64` on an Apple Silicon machine, relaunch Terminal without Rosetta.
-If truly Intel, use the offline demo first. The script's pinned binary is
-not yet verified on the user's Mac.
+If truly Intel, use the offline demo first. The pinned arm64 binary was
+verified by the user on a 16 GB Apple Silicon Mac.
 
 ```bash
 ./scripts/local-models.sh setup
@@ -49,12 +49,12 @@ LOCAL_PLANNER=true LOCAL_EMBEDDINGS=false DB_REQUIRED=false ASSISTANT_ENGINE=lan
 Stop the ordinary demo before this. Download includes both GGUF weights
 (~2 GB), but only chat is loaded. First request may take a while. Check
 Activity Monitor (memory pressure, swap, CPU) and close other heavy apps.
-Actual Mac RAM and latency are unmeasured. If memory pressure goes yellow/red
+The verified Mac had 16 GB RAM. If memory pressure goes yellow/red
 or UI stalls, stop the model and return to offline mode. No paid fallback.
 Optional Apple Metal acceleration is experimental, not a requirement.
-A persistent DB + embedding/hybrid workflow is the separate advanced mode
-in README; do not run both models and Docker on 8 GB until the chat-only
-test is measured. Real contracts should not be uploaded.
+A persistent DB + embedding/hybrid workflow is below; do not run both models
+and Docker on 8 GB until the chat-only test is measured. Real contracts
+should not be uploaded.
 
 ## 4. Verification report for your Mac
 Record output of doctor (no credentials), whether setup and demo launch,
@@ -62,3 +62,75 @@ the health URL, whether the sample report yields 245000.00 outstanding
 and 120000.00 known overdue, actual local model response time, memory
 pressure, and any errors. Share these results, not private files or API
 keys. Linux tests do not establish macOS compatibility.
+
+
+## 5. Full persistent local AI (verified on Apple Silicon, 16 GB)
+
+Install Docker Desktop for personal use if needed, start it, and verify
+`docker compose version` and `docker info`. All commands below are for a
+local synthetic demonstration. Do not expose Docker ports or AI endpoints
+beyond loopback; do not commit local credentials.
+
+From a terminal, create the database once. Keep the password file private;
+**do not regenerate it for an existing volume**.
+
+```bash
+mkdir -p "$HOME/.config/aba"
+if [ ! -e "$HOME/.config/aba/postgres.env" ]; then
+  (umask 077
+   printf 'POSTGRES_USER=analyst\nPOSTGRES_DB=analyst\nPOSTGRES_PASSWORD=%s\n' \
+     "$(openssl rand -hex 24)" > "$HOME/.config/aba/postgres.env")
+fi
+docker run -d --name aba-postgres \
+  --env-file "$HOME/.config/aba/postgres.env" \
+  -p 127.0.0.1:5433:5432 \
+  -v aba_pgdata:/var/lib/postgresql/data \
+  pgvector/pgvector:0.8.1-pg16
+docker exec aba-postgres pg_isready -U analyst -d analyst
+```
+
+Wait until accepting connections. On subsequent launches use
+`docker start aba-postgres` if stopped instead of creating another container.
+Keep the named volume: deleting it deletes the database. Mac backend and
+model servers run on the host, not inside Compose, because the model endpoints
+are fixed loopback URLs.
+
+In the repository root, run `./scripts/demo.sh setup` and
+`./scripts/local-models.sh setup` if not already done. Keep one terminal
+running `./scripts/local-models.sh chat` and another running
+`./scripts/local-models.sh embed`. In a third terminal, from the repository:
+
+```bash
+cd backend
+uv sync --locked --all-extras --group dev
+set -a
+source "$HOME/.config/aba/postgres.env"
+set +a
+export POSTGRES_HOST=127.0.0.1
+export POSTGRES_PORT=5433
+export DB_REQUIRED=true
+.venv/bin/python -m alembic upgrade head
+.venv/bin/python -m alembic current
+LOCAL_PLANNER=true LOCAL_EMBEDDINGS=true ASSISTANT_ENGINE=langgraph \
+  .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8002
+```
+
+Expected schema: 0005_local_vectors (head). In another terminal open
+http://127.0.0.1:8002 and check `/health/ready` and `/api/v1/config`.
+The config reports PostgreSQL storage and explicitly enabled local models;
+the cloud LLM and spend flags should remain false. Config flags describe
+enabled capabilities, not a health probe of the model servers.
+
+For a verified, disposable synthetic database, run the six-question
+retrieval evaluation from backend after exporting the PostgreSQL variables:
+
+```bash
+.venv/bin/python -m tests.eval_hybrid --out /tmp/aba-hybrid.json
+```
+
+For a browser demo select the sample dataset, index all four contracts in
+Documents and search in hybrid mode: “Когда требуется перечислить средства
+C-002?”. Open page 2. Save the current revision UUID; reopen the same
+revision after restarting the service and search without re-indexing.
+See [Mac observations](status-stage17-mac.md) for results and limits.
+No paid inference; keep all services loopback-only.

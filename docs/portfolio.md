@@ -26,10 +26,11 @@ production deployment and an unvalidated commercial opportunity.
    due date, seven findings. Explain why findings are not additive losses.
 4. Ask “Почему I-002 просрочен и какое условие подтверждает расчёт?”.
    Open source and tool trace. Offline mode uses deterministic rules.
-5. If the Mac local model is tested and stable, rerun in local mode, inspect
-   actual tool calls and latency. Show hybrid search only when indexing
-   and embeddings are enabled. Otherwise use documented measured results
-   rather than a fake live model.
+5. Switch to the verified full Mac setup (local Qwen, PostgreSQL/pgvector),
+   ask the same question and inspect actual tool calls and latency. In
+   Documents, index the four PDFs once and search in hybrid mode. Reopen
+   the existing indexed revision from PostgreSQL. If the environment is
+   unavailable, show recorded observations rather than a fake live model.
 6. Finish: no paid inference, safety limits, test metrics, future holdout,
    auth/privacy and product validation. Keep a fallback screenshot/report.
 
@@ -43,12 +44,12 @@ production deployment and an unvalidated commercial opportunity.
   development data. Improved paired development checks from 8/10 to 10/10
   and reduced median response latency from 7.76s to 2.34s on Linux CPU.
 - Automated backend/frontend integration tests, pinned dependencies,
-  documented technical decisions and prepared GitHub Actions workflows.
-  Do not claim hosted CI, public deployment or commercial AI experience
-  until these are independently confirmed.
+  documented technical decisions and implemented GitHub Actions workflows;
+  all five jobs passed on the initial public commit. Do not claim public
+  production deployment or commercial AI experience.
 
-## Publication checklist
-- Public repo suggested: `ai-business-analyst`, description
+## Publication checklist (initial release record)
+- Public repo: `ai-business-analyst`, description
   “Read-only financial reconciliation assistant with local AI, typed tools
   and source-linked document search.”
 - Keep only synthetic public examples. Exclude private validation dataset,
@@ -67,8 +68,9 @@ production deployment and an unvalidated commercial opportunity.
   For the delivered ZIP, restore the complete history with
   `git clone ai-business-analyst.git.bundle ai-business-analyst-git`.
   Do not push the extracted non-Git directory and do not add the ZIP itself.
-- Observe hosted CI results and correct actual failures; do not report local
-  test results as hosted CI. Live app remains local. No paid hosting needed.
+- The public repository is sk784/ai-business-analyst; initial hosted CI passed.
+  Observe CI again after each change. Live app remains local. No paid hosting
+  needed.
 
 ## Additional independent-of-tuning validation
 Stage 16 used new synthetic amounts, identifiers, contracts and dates, frozen
