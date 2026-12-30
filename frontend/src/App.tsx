@@ -75,7 +75,8 @@ export default function App() {
       details?: unknown[];
     } | null>(null);
   const [evidence, setEvidence] = useState<string | null>(null),
-    lock = useRef(false);
+    lock = useRef(false),
+    errorAlert = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let live = true;
     api
@@ -93,6 +94,9 @@ export default function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [page]);
+  useEffect(() => {
+    if (error) errorAlert.current?.focus();
+  }, [error]);
   const run: Run = async (message, task) => {
     if (lock.current) return undefined;
     lock.current = true;
@@ -232,7 +236,17 @@ export default function App() {
             <p>{active.description}</p>
           </div>
           <div className="top-right">
-            <Badge tone="warn">Offline · без LLM</Badge>
+            {config?.assistant_mode === "local_llamacpp" ? (
+              <Badge tone="good">Локальная Qwen · без API-расходов</Badge>
+            ) : config?.assistant_mode === "budgeted_simulation" ? (
+              <Badge tone="warn">Симуляция · без LLM</Badge>
+            ) : config?.assistant_mode === "offline_rules" ? (
+              <Badge tone="warn">Offline · без LLM</Badge>
+            ) : (
+              <Badge tone={configError ? "danger" : "neutral"}>
+                {configError ? "Backend недоступен" : config ? "Режим не определён" : "Проверяем режим…"}
+              </Badge>
+            )}
             {revision && (
               <Badge tone={revision.state === "SEALED" ? "good" : "neutral"}>
                 {revision.state === "SEALED" ? "Ревизия закрыта" : "Черновик"}
@@ -285,7 +299,7 @@ export default function App() {
           </div>
         )}
         {error && (
-          <div className="notice danger" role="alert">
+          <div className="notice danger" role="alert" ref={errorAlert} tabIndex={-1}>
             <div className="inline spread">
               <strong>{error.message}</strong>
               <button

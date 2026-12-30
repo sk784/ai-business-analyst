@@ -264,6 +264,35 @@ beforeEach(() => {
     };
 });
 afterEach(cleanup);
+describe("Assistant mode in the global header", () => {
+  it.each([
+    ["offline_rules", "Offline · без LLM"],
+    ["local_llamacpp", "Локальная Qwen · без API-расходов"],
+    ["budgeted_simulation", "Симуляция · без LLM"],
+    ["unknown", "Режим не определён"],
+  ])("reflects backend mode %s", async (mode, expected) => {
+    mock.config.mockResolvedValue({
+      version: "0.10.0",
+      storage: "memory_volatile",
+      assistant_mode: mode,
+      assistant_engine: "langgraph",
+      live_llm_available: false,
+      semantic_search_available: false,
+    });
+    render(<App />);
+    const header = document.querySelector(".topbar") as HTMLElement;
+    await within(header).findByText(expected);
+    if (mode !== "offline_rules")
+      expect(within(header).queryByText("Offline · без LLM")).toBeNull();
+  });
+  it("does not assert offline mode while config is unavailable", async () => {
+    mock.config.mockRejectedValue(new Error("unavailable"));
+    render(<App />);
+    const header = document.querySelector(".topbar") as HTMLElement;
+    await within(header).findByText("Backend недоступен");
+    expect(within(header).queryByText("Offline · без LLM")).toBeNull();
+  });
+});
 describe("React workflow (simulated API)", () => {
   it("guards report creation, imports, rejects a fabricated quote, confirms, seals, renders exact report, filters, opens source, and preserves chat while navigating", async () => {
     render(<App />);
@@ -288,6 +317,7 @@ describe("React workflow (simulated API)", () => {
     change("Календарные дни", "10");
     click("Сохранить подтверждение");
     await screen.findByText("Код: EVIDENCE_INVALID");
+    expect(document.activeElement).toBe(screen.getByRole("alert"));
     change("Точная цитата", text);
     click("Сохранить подтверждение");
     await screen.findByText("1 / 1");
