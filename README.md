@@ -1,7 +1,7 @@
 # AI Business Analyst
 Read-only audit of B2B supplier contracts, invoices and outgoing payments.
 
-**Checkpoint 0.10.0 — stage 16 (stage 15 runtime):** quality gates, scoped local-model routing, and explicit hybrid PDF retrieval. Offline remains the default; paid APIs remain disabled. See [stage 15 results](docs/status-stage15.md) and [ADR-011](docs/adr/ADR-011-quality-gates-hybrid.md).
+**Current checkpoint 0.10.0 — stage 17 (Mac acceptance and UI correction):** real local Qwen inference tested on Apple Silicon, scoped tool routing, and explicit hybrid PDF retrieval. Offline remains the default; paid APIs remain disabled.
 
 ## Overview
 
@@ -10,13 +10,32 @@ to explain balances and discrepancies with inspectable sources. The LLM
 chooses constrained tools; it does not calculate money. This is a synthetic,
 read-only portfolio prototype, **not a production financial or legal service**.
 
-- [Free Mac/Linux demo and 8 GB setup](docs/mac-quickstart.md)
+- [Free Mac/Linux demo and resource-conscious setup](docs/mac-quickstart.md)
 - [Portfolio walkthrough and GitHub publication checklist](docs/portfolio.md)
 - [Architecture](docs/architecture.md) · [ADRs](docs/adr/) · [Interview notes](docs/interview-notes.md)
 - [Measured stage 15 quality results](docs/status-stage15.md)
 - [Stage 16 validation and release readiness](docs/status-stage16.md)
+- [Stage 17 Mac acceptance and measurements](docs/status-stage17-mac.md)
 
-From the delivered ZIP, run:
+### Measured verification
+
+| Check | Observed result |
+|---|---|
+| Backend regression (stage 16, native PostgreSQL/pgvector, LangGraph, MCP) | 131/131 |
+| Frontend (stage 17) | 21/21, production build passed |
+| Public development cases (local Qwen) | 25/25 |
+| Separate frozen synthetic validation | 14/14 questions, 11/11 report checks |
+| Mac paired local-model eval (stage 17) | 10/10, 14/14 required source references, median 175.43 ms |
+| Mac offline browser workflow | User confirmed report matched the synthetic reference |
+| Paid inference calls | 0 |
+
+Small synthetic evaluations do not establish general accuracy or production performance.
+Mac latency was user-reported for the fixed paired scenarios; different machines and
+execution settings make this a comparison of environments, not a hardware benchmark.
+The Mac local-model backend was enabled and CLI eval verified; the complete local-AI
+browser flow, persistent DB on Mac, Docker and hosted CI still need verification.
+
+From a Git clone or the delivered ZIP, run:
 ```bash
 ./scripts/demo.sh doctor
 ./scripts/demo.sh setup

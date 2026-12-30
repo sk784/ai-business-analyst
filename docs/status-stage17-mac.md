@@ -26,7 +26,7 @@ embeddings disabled, memory_volatile. Global header had a hardcoded
 offline badge; fix derives it from actual config (not model health).
 Move focus to request-error alert so validation rejection is not hidden
 above scrolled editor. Data and calculations unchanged.
-Next: local AI browser answer, embedding/PG setup, publication.
+User confirmed the UI update was applied. Next: publish the portfolio source, then finish local AI browser answer and embedding/PG setup.
 
 UI update verification: 21/21 frontend tests across four files (five new
 header config checks; existing forged-quote test now also checks focus),
